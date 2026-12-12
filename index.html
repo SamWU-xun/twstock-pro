@@ -43,23 +43,45 @@
         .flash-down { animation: pulse-flash-down 0.6s ease-out; }
 
         /* 手機狀態列安全間距：確保不被時間、電量、瀏海擋住 */
-        .safe-top-header {
-            padding-top: max(0.65rem, calc(env(safe-area-inset-top) + 0.45rem));
-        }
+        /* 手機狀態列安全間距：加足頂部留白，避開動態島與電量 */
+.safe-top-header {
+    padding-top: max(1.05rem, calc(env(safe-area-inset-top) + 0.75rem));
+}
 
-        /* 手機端左右橫向滑動分頁容器 (強制覆蓋確保生效) */
+/* 手機端左右橫向滑動分頁容器 (獨立垂直捲動，確保搜尋框永遠不被上方擋住) */
 @media (max-width: 1023px) {
+    body {
+        height: 100dvh !important;
+        overflow: hidden !important;
+    }
     #mobileSwipePager {
         display: flex !important;
         flex-direction: row !important;
         flex-wrap: nowrap !important;
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
         overflow-x: auto !important;
-        overflow-y: visible !important;
+        overflow-y: hidden !important;
         scroll-snap-type: x mandatory !important;
         scroll-behavior: smooth !important;
         -webkit-overflow-scrolling: touch !important;
         width: 100vw !important;
     }
+    .mobile-page-slide {
+        flex: 0 0 100vw !important;
+        width: 100vw !important;
+        min-width: 100vw !important;
+        max-width: 100vw !important;
+        height: 100% !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        scroll-snap-align: start !important;
+        scroll-snap-stop: always !important;
+        padding-top: 0.75rem !important;
+        padding-bottom: 5.5rem !important;
+        box-sizing: border-box !important;
+    }
+}
     .mobile-page-slide {
         flex: 0 0 100vw !important;
         width: 100vw !important;
@@ -602,17 +624,43 @@
         </div>
     </nav>
 
-    <!-- 電腦版雲端登入彈窗 -->
-    <div id="authModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-panelDark border border-indigo-500/40 rounded-2xl max-w-md w-full p-5 space-y-3 shadow-2xl">
-            <div class="flex items-center justify-between border-b border-borderDark pb-2.5">
-                <h3 class="font-bold text-base text-white">☁️ 雲端帳號登入與跨裝置同步</h3>
-                <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+    <!-- 開啟 App 優先雲端登入/註冊引導彈窗 -->
+<div id="authModal" class="hidden fixed inset-0 bg-black/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-panelDark border border-indigo-500/50 rounded-2xl max-w-md w-full p-5 space-y-3.5 shadow-2xl">
+        <div class="flex items-center justify-between border-b border-borderDark pb-2.5">
+            <div class="flex items-center gap-2">
+                <span class="p-1.5 rounded-lg bg-indigo-500/20 text-indigo-400">☁️</span>
+                <div>
+                    <h3 class="font-bold text-base text-white">雲端帳號與跨裝置同步</h3>
+                    <p class="text-[11px] text-slate-400">登入後自動同步自選股、持股部位與到價提醒</p>
+                </div>
             </div>
-            <p class="text-xs text-slate-300">請直接在右側「持股與設定」面板完成 Google / Apple / Facebook 或本 App 專屬帳號登入與同步。</p>
-            <button onclick="closeAuthModal(); goToMobilePage(2);" class="w-full min-h-[40px] bg-indigo-500 text-white font-bold text-xs rounded-xl">前往帳戶設定面板</button>
+            <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white p-1"><i data-lucide="x" class="w-5 h-5"></i></button>
         </div>
+
+        <div class="space-y-2">
+            <button onclick="signInWithOAuthProvider('google')" class="w-full min-h-[42px] bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition shadow">
+                <span>Google 帳號一鍵登入</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="signInWithOAuthProvider('apple')" class="min-h-[40px] bg-black text-white border border-zinc-700 font-bold text-xs rounded-xl">Apple 登入</button>
+                <button onclick="signInWithOAuthProvider('facebook')" class="min-h-[40px] bg-[#1877F2] text-white font-bold text-xs rounded-xl">Facebook 登入</button>
+            </div>
+        </div>
+
+        <div class="bg-cardDark/80 p-3 rounded-xl border border-borderDark space-y-2">
+            <div class="text-[11px] text-slate-300 font-bold">或使用本 App 專屬信箱帳號：</div>
+            <input type="email" id="modalAuthEmail" placeholder="輸入電子信箱 (帳號 ID)" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
+            <input type="password" id="modalAuthPassword" placeholder="輸入密碼 (至少 6 碼)" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
+            <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="submitModalQuickAuth('login')" class="min-h-[40px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl">立即登入</button>
+                <button onclick="submitModalQuickAuth('register')" class="min-h-[40px] bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs rounded-xl">註冊新帳號</button>
+            </div>
+        </div>
+
+        <button onclick="closeAuthModal()" class="w-full py-2 text-xs text-slate-400 hover:text-white transition">先略過，直接進入看盤 →</button>
     </div>
+</div>
 
     <!-- 到價提醒 Modal -->
     <div id="alertModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
@@ -676,6 +724,7 @@
             </div>
         </div>
     </div>
+    <script>
 // 自動清除舊版 PWA / Service Worker 快取，確保手機端立即載入新版介面
 if ('serviceWorker' in navigator) {
     navigator.serviceWorker.getRegistrations().then(registrations => {
@@ -684,18 +733,31 @@ if ('serviceWorker' in navigator) {
         }
     });
 }
-    <script>
         /* ================= 開機啟動封面控制 ================= */
         let splashDismissed = false;
-        function dismissSplashScreen() {
-            if (splashDismissed) return;
-            splashDismissed = true;
-            const overlay = document.getElementById('appSplashOverlay');
-            if (overlay) {
-                overlay.classList.add('splash-hidden');
-                setTimeout(() => overlay.remove(), 500);
-            }
+function dismissSplashScreen() {
+    if (splashDismissed) return;
+    splashDismissed = true;
+    const overlay = document.getElementById('appSplashOverlay');
+    if (overlay) {
+        overlay.classList.add('splash-hidden');
+        setTimeout(() => overlay.remove(), 500);
+    }
+    // 封面結束後，若尚未登入雲端帳號，優先跳出登入/註冊視窗
+    setTimeout(() => {
+        if (!currentCloudUser) {
+            document.getElementById('authModal')?.classList.remove('hidden');
         }
+    }, 350);
+}
+
+async function submitModalQuickAuth(mode) {
+    document.getElementById('appAuthEmail').value = document.getElementById('modalAuthEmail').value;
+    document.getElementById('appAuthPassword').value = document.getElementById('modalAuthPassword').value;
+    switchLocalAuthTab(mode);
+    await submitAppAccountAuth();
+    if (currentCloudUser) closeAuthModal();
+}
 
         /* ================= 手機左右滑動 3 分頁控制 ================= */
         let activeMobilePage = 0;
@@ -770,6 +832,7 @@ if ('serviceWorker' in navigator) {
             document.getElementById('authLoggedOutView').classList.add('hidden');
             document.getElementById('authUserEmail').textContent = user.email || user.id;
             await pullCloudProfileAndMerge();
+closeAuthModal();
         }
 
         function onUserLoggedOut() {
