@@ -5,7 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
     <meta name="theme-color" content="#0b0e14">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
     <meta name="apple-mobile-web-app-title" content="台股智投Pro">
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icon.svg">
@@ -44,23 +47,30 @@
             padding-top: max(0.65rem, calc(env(safe-area-inset-top) + 0.45rem));
         }
 
-        /* 手機端左右橫向滑動分頁容器 (CSS Scroll Snap) */
-        @media (max-width: 1023px) {
-            #mobileSwipePager {
-                display: flex;
-                overflow-x: auto;
-                scroll-snap-type: x mandatory;
-                scroll-behavior: smooth;
-                -webkit-overflow-scrolling: touch;
-            }
-            .mobile-page-slide {
-                flex: 0 0 100%;
-                width: 100%;
-                scroll-snap-align: start;
-                scroll-snap-stop: always;
-                padding-bottom: 5.5rem;
-            }
-        }
+        /* 手機端左右橫向滑動分頁容器 (強制覆蓋確保生效) */
+@media (max-width: 1023px) {
+    #mobileSwipePager {
+        display: flex !important;
+        flex-direction: row !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        overflow-y: visible !important;
+        scroll-snap-type: x mandatory !important;
+        scroll-behavior: smooth !important;
+        -webkit-overflow-scrolling: touch !important;
+        width: 100vw !important;
+    }
+    .mobile-page-slide {
+        flex: 0 0 100vw !important;
+        width: 100vw !important;
+        min-width: 100vw !important;
+        max-width: 100vw !important;
+        scroll-snap-align: start !important;
+        scroll-snap-stop: always !important;
+        padding-bottom: 5.8rem !important;
+        box-sizing: border-box !important;
+    }
+}
 
         /* 原生級開機啟動封面動畫 */
         @keyframes splashLogoFloat {
@@ -666,7 +676,14 @@
             </div>
         </div>
     </div>
-
+// 自動清除舊版 PWA / Service Worker 快取，確保手機端立即載入新版介面
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations().then(registrations => {
+        for (let reg of registrations) {
+            reg.update();
+        }
+    });
+}
     <script>
         /* ================= 開機啟動封面控制 ================= */
         let splashDismissed = false;
