@@ -13,6 +13,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
@@ -53,7 +54,7 @@
         <button onclick="document.getElementById('alertToastBanner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg bg-slate-950/20 font-bold text-xs">知道了</button>
     </div>
 
-    <!-- 頂部導覽與大盤即時行情列（手機橫向滑動 + 大觸控按鈕） -->
+    <!-- 頂部導覽與大盤即時行情列 -->
     <header class="bg-panelDark border-b border-borderDark sticky top-0 z-40 px-3 sm:px-4 py-2.5">
         <div class="max-w-[1680px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
             <div class="flex items-center gap-3 overflow-x-auto no-scrollbar max-w-full">
@@ -79,7 +80,7 @@
                 </div>
             </div>
 
-            <!-- 搜尋框（放大手機輸入高度防自動縮放） -->
+            <!-- 搜尋框 -->
             <div class="relative flex-1 min-w-[200px] max-w-sm">
                 <div class="relative flex items-center">
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3"></i>
@@ -90,8 +91,11 @@
                 <div id="searchDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-cardDark border border-borderDark rounded-lg shadow-2xl max-h-80 overflow-y-auto z-50"></div>
             </div>
 
-            <!-- 功能按鈕列（加大手機觸控熱區） -->
+            <!-- 功能按鈕列 -->
             <div class="flex items-center gap-2 overflow-x-auto no-scrollbar max-w-full">
+                <button onclick="openAuthModal()" id="authHeaderBtn" class="min-h-[40px] flex items-center gap-1.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 px-3 py-2 rounded-lg text-xs font-bold transition shrink-0">
+                    <i data-lucide="cloud" class="w-4 h-4"></i><span id="authHeaderText">雲端登入/同步</span>
+                </button>
                 <button onclick="showTop5Dashboard()" id="top5NavBtn" class="min-h-[40px] flex items-center gap-1.5 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 px-3 py-2 rounded-lg text-xs font-bold transition shrink-0">
                     <i data-lucide="radar" class="w-4 h-4"></i><span>Top 5 買點</span>
                 </button>
@@ -111,12 +115,13 @@
     <!-- 主內容區 -->
     <main class="flex-1 max-w-[1680px] w-full mx-auto p-3 grid grid-cols-1 lg:grid-cols-12 gap-3.5">
 
-        <!-- 左側欄：自選單與我的持股 (手機直向螢幕自動改為橫向滑動快選列) -->
+        <!-- 左側欄：自選單與我的持股 -->
         <aside class="lg:col-span-3 flex flex-col gap-3.5">
             <div class="bg-panelDark border border-borderDark rounded-xl overflow-hidden flex flex-col">
                 <div class="px-3.5 py-2.5 border-b border-borderDark flex items-center justify-between bg-cardDark/50">
                     <div class="flex items-center gap-1.5 font-bold text-xs text-white">
                         <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i><span>自選監控清單</span>
+                        <span id="cloudSyncBadge" class="hidden px-1.5 py-0.2 text-[9px] rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">☁️ 已同步</span>
                     </div>
                     <span id="watchlistCount" class="text-[11px] text-slate-400 num-font">0 檔</span>
                 </div>
@@ -157,7 +162,7 @@
                     </div>
                 </div>
 
-                <!-- 多模式策略切換列（大觸控按鈕，手機可橫向滑動） -->
+                <!-- 多模式策略切換列 -->
                 <div class="mt-3 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                     <button onclick="setRadarStrategy('balanced')" id="strat-balanced" class="radar-strat-btn min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 transition shrink-0">
                         ⚖️ 綜合平衡買點
@@ -226,7 +231,7 @@
                     <button onclick="switchMainTab('dividend')" id="tab-dividend" class="main-tab-btn min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-medium text-slate-300 hover:bg-cardDark transition shrink-0">獲利/除權息</button>
                 </div>
 
-                <!-- TAB 1: Yahoo Finance 真實盤中分時走勢圖（支援高度切換方便手機檢視） -->
+                <!-- TAB 1: 真實盤中分時走勢圖 -->
                 <div id="panel-intraday" class="mt-2.5 space-y-2.5">
                     <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-300 bg-cardDark/80 px-2.5 py-1.5 rounded border border-borderDark/80 num-font">
                         <span>時間: <strong id="hoverIntradayTime" class="text-amber-400">最新</strong></span>
@@ -252,7 +257,7 @@
                     </div>
                 </div>
 
-                <!-- TAB 2: 實體 K 線圖 + MA60 季線 + KD/RSI -->
+                <!-- TAB 2: 實體 K 線圖 -->
                 <div id="panel-kline" class="hidden mt-2.5 space-y-2">
                     <div class="flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-300 bg-cardDark/80 px-2.5 py-1.5 rounded border border-borderDark/80 num-font">
                         <span>日期: <strong id="hoverKlineDate" class="text-amber-400">最新</strong></span>
@@ -354,7 +359,91 @@
         </section>
     </main>
 
-    <!-- 到價提醒 + 網頁音效與手機/桌面推播 Modal -->
+    <!-- 全通路雲端會員登入 / 註冊 / 同步 Modal（本App專屬帳號 + Google + Apple + Facebook） -->
+    <div id="authModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-panelDark border border-indigo-500/40 rounded-2xl max-w-md w-full overflow-hidden shadow-2xl">
+            <div class="px-5 py-3.5 border-b border-borderDark flex items-center justify-between bg-cardDark">
+                <h3 class="font-bold text-base text-white flex items-center gap-2"><i data-lucide="cloud" class="w-4 h-4 text-indigo-400"></i><span>雲端帳號登入與跨裝置同步</span></h3>
+                <button onclick="closeAuthModal()" class="p-1.5 text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-4 sm:p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+                <!-- 已登入狀態視圖 -->
+                <div id="authLoggedInView" class="hidden space-y-3">
+                    <div class="bg-indigo-500/15 border border-indigo-500/30 rounded-xl p-3.5 text-xs space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-indigo-300 font-bold">✅ 已連線至個人雲端資料庫</span>
+                            <span id="authLastSyncTime" class="text-[10px] text-slate-400 num-font">即時同步中</span>
+                        </div>
+                        <div class="text-white font-bold text-sm truncate" id="authUserEmail">--</div>
+                        <div class="text-[11px] text-slate-300">你的自選清單、持股均價、手續費折數與到價提醒已自動加密備份，在手機或電腦登入同一帳號即可無縫接軌。</div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="pushLocalStateToCloud(true)" class="min-h-[42px] bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs rounded-xl transition">
+                            🔄 立即強制同步上雲
+                        </button>
+                        <button onclick="handleCloudSignOut()" class="min-h-[42px] bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-300 border border-borderDark font-bold text-xs rounded-xl transition">
+                            登出帳號
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 未登入狀態視圖 -->
+                <div id="authLoggedOutView" class="space-y-4">
+                    <p class="text-xs text-slate-300 leading-relaxed">登入後即可在手機與電腦之間自動同步自選股、持股損益與到價提醒（不登入亦可單機免費使用）。</p>
+
+                    <!-- 第三方社群一鍵登入按鈕列 (Google / Apple / Facebook) -->
+                    <div class="space-y-2">
+                        <button onclick="signInWithOAuthProvider('google')" class="w-full min-h-[42px] bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-xl flex items-center justify-center gap-2.5 transition shadow">
+                            <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/></svg>
+                            <span>使用 Google 帳號一鍵登入</span>
+                        </button>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="signInWithOAuthProvider('apple')" class="min-h-[42px] bg-black hover:bg-zinc-900 text-white border border-zinc-700 font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition">
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z"/></svg>
+                                <span>Apple 帳號登入</span>
+                            </button>
+                            <button onclick="signInWithOAuthProvider('facebook')" class="min-h-[42px] bg-[#1877F2] hover:bg-[#166FE5] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition">
+                                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+                                <span>Facebook 登入</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="relative flex py-1 items-center">
+                        <div class="flex-grow border-t border-borderDark"></div>
+                        <span class="flex-shrink mx-3 text-[11px] text-slate-400">或使用本 App 專屬帳號</span>
+                        <div class="flex-grow border-t border-borderDark"></div>
+                    </div>
+
+                    <!-- 本 App 專屬帳號 (Email + 密碼 註冊 / 登入) -->
+                    <div class="bg-cardDark/70 p-3.5 rounded-xl border border-borderDark space-y-2.5">
+                        <div class="flex items-center gap-1.5 bg-panelDark p-1 rounded-lg border border-borderDark text-xs">
+                            <button onclick="switchLocalAuthTab('login')" id="authTab-login" class="flex-1 py-1.5 rounded-md font-bold bg-indigo-500 text-white transition">專屬帳號登入</button>
+                            <button onclick="switchLocalAuthTab('register')" id="authTab-register" class="flex-1 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition">免費註冊新帳號</button>
+                        </div>
+
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">電子信箱 (作為帳號 ID)</label>
+                            <input type="email" id="appAuthEmail" placeholder="name@example.com" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-2 text-sm sm:text-xs text-white outline-none focus:border-indigo-400">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] text-slate-400 mb-1">設定 / 輸入密碼 (至少 6 碼)</label>
+                            <input type="password" id="appAuthPassword" placeholder="請輸入 6 碼以上密碼" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-2 text-sm sm:text-xs text-white outline-none focus:border-indigo-400">
+                        </div>
+
+                        <div id="authFeedbackMsg" class="hidden text-xs p-2 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/30"></div>
+
+                        <button onclick="submitAppAccountAuth()" id="appAuthSubmitBtn" class="w-full min-h-[42px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition">
+                            立即登入並同步資料
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 到價提醒 Modal -->
     <div id="alertModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
         <div class="bg-panelDark border border-borderDark rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl">
             <div class="px-5 py-3.5 border-b border-borderDark flex items-center justify-between bg-cardDark">
@@ -451,6 +540,218 @@
     </div>
 
     <script>
+        /* ================= Supabase 雲端連線初始化 ================= */
+        const SUPABASE_URL = "https://bacqresuaqkxzuzoubws.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_HmFLN5TNI4i5feyk0OvAag_RSnIFqiJ";
+        const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+        let currentCloudUser = null;
+        let localAuthMode = 'login';
+
+        async function initCloudAuthSession() {
+            if (!supabaseClient) return;
+            try {
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session?.user) {
+                    await onUserLoggedIn(session.user);
+                }
+                supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                    if (session?.user) {
+                        await onUserLoggedIn(session.user);
+                    } else {
+                        onUserLoggedOut();
+                    }
+                });
+            } catch (e) {
+                console.warn("Supabase 初始化略過:", e);
+            }
+        }
+
+        async function onUserLoggedIn(user) {
+            currentCloudUser = user;
+            const displayLabel = user.email ? user.email.split('@')[0] : '雲端會員';
+            document.getElementById('authHeaderText').textContent = `☁️ ${displayLabel}`;
+            document.getElementById('authHeaderBtn').className = "min-h-[40px] flex items-center gap-1.5 bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 px-3 py-2 rounded-lg text-xs font-bold transition shrink-0";
+            document.getElementById('cloudSyncBadge').classList.remove('hidden');
+            document.getElementById('authLoggedInView').classList.remove('hidden');
+            document.getElementById('authLoggedOutView').classList.add('hidden');
+            document.getElementById('authUserEmail').textContent = user.email || user.id;
+
+            await pullCloudProfileAndMerge();
+        }
+
+        function onUserLoggedOut() {
+            currentCloudUser = null;
+            document.getElementById('authHeaderText').textContent = "雲端登入/同步";
+            document.getElementById('authHeaderBtn').className = "min-h-[40px] flex items-center gap-1.5 bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 px-3 py-2 rounded-lg text-xs font-bold transition shrink-0";
+            document.getElementById('cloudSyncBadge').classList.add('hidden');
+            document.getElementById('authLoggedInView').classList.add('hidden');
+            document.getElementById('authLoggedOutView').classList.remove('hidden');
+        }
+
+        async function pullCloudProfileAndMerge() {
+            if (!supabaseClient || !currentCloudUser) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('user_profiles')
+                    .select('*')
+                    .eq('user_id', currentCloudUser.id)
+                    .maybeSingle();
+
+                if (error) {
+                    console.warn("讀取雲端資料異常:", error.message);
+                    return;
+                }
+
+                if (data) {
+                    // 合併雲端與本機資料（避免覆蓋剛新增的本機紀錄）
+                    const cloudWatchlist = Array.isArray(data.watchlist) ? data.watchlist : [];
+                    watchlist = Array.from(new Set([...cloudWatchlist, ...watchlist]));
+                    localStorage.setItem('twstock_watchlist', JSON.stringify(watchlist));
+
+                    const cloudHoldings = (data.holdings && typeof data.holdings === 'object') ? data.holdings : {};
+                    userHoldings = { ...userHoldings, ...cloudHoldings };
+                    localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings));
+
+                    const cloudAlerts = Array.isArray(data.price_alerts) ? data.price_alerts : [];
+                    if (cloudAlerts.length > 0 && priceAlerts.length === 0) {
+                        priceAlerts = cloudAlerts;
+                        localStorage.setItem('twstock_price_alerts', JSON.stringify(priceAlerts));
+                        updateAlertCountBadge();
+                    }
+
+                    if (data.fee_discount) {
+                        brokerFeeDiscount = parseFloat(data.fee_discount) || 1.0;
+                        localStorage.setItem('twstock_fee_discount', String(brokerFeeDiscount));
+                        updateFeeBadgeUI();
+                    }
+                    document.getElementById('authLastSyncTime').textContent = `已同步 ${new Date().toTimeString().slice(0, 5)}`;
+                    await syncAllRealDataOnce();
+                    if (currentViewMode === 'top5') renderTop5BuyDashboard();
+                    else renderPersonalHoldingDiagnosis(STOCK_DATABASE[currentCode]);
+                }
+
+                // 寫回最新合併結果確保雲端一致
+                await pushLocalStateToCloud(false);
+            } catch (e) {}
+        }
+
+        async function pushLocalStateToCloud(showToast = false) {
+            if (!supabaseClient || !currentCloudUser) return;
+            try {
+                const payload = {
+                    user_id: currentCloudUser.id,
+                    email: currentCloudUser.email || '',
+                    watchlist,
+                    holdings: userHoldings,
+                    price_alerts: priceAlerts,
+                    fee_discount: brokerFeeDiscount,
+                    updated_at: new Date().toISOString()
+                };
+                const { error } = await supabaseClient
+                    .from('user_profiles')
+                    .upsert(payload, { onConflict: 'user_id' });
+
+                if (!error) {
+                    const tEl = document.getElementById('authLastSyncTime');
+                    if (tEl) tEl.textContent = `已同步 ${new Date().toTimeString().slice(0, 5)}`;
+                    if (showToast) showVisualToast("☁️ 雲端同步成功", "自選股、持股與到價提醒已儲存至個人雲端！");
+                }
+            } catch (e) {}
+        }
+
+        function openAuthModal() {
+            document.getElementById('authFeedbackMsg').classList.add('hidden');
+            document.getElementById('authModal').classList.remove('hidden');
+        }
+
+        function closeAuthModal() {
+            document.getElementById('authModal').classList.add('hidden');
+        }
+
+        function switchLocalAuthTab(mode) {
+            localAuthMode = mode;
+            const loginBtn = document.getElementById('authTab-login');
+            const regBtn = document.getElementById('authTab-register');
+            const submitBtn = document.getElementById('appAuthSubmitBtn');
+            if (mode === 'login') {
+                loginBtn.className = "flex-1 py-1.5 rounded-md font-bold bg-indigo-500 text-white transition";
+                regBtn.className = "flex-1 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition";
+                submitBtn.textContent = "立即登入並同步資料";
+            } else {
+                regBtn.className = "flex-1 py-1.5 rounded-md font-bold bg-indigo-500 text-white transition";
+                loginBtn.className = "flex-1 py-1.5 rounded-md font-medium text-slate-400 hover:text-white transition";
+                submitBtn.textContent = "建立本 App 專屬帳號並同步";
+            }
+        }
+
+        function showAuthFeedback(msg) {
+            const box = document.getElementById('authFeedbackMsg');
+            box.textContent = msg;
+            box.classList.remove('hidden');
+        }
+
+        async function submitAppAccountAuth() {
+            if (!supabaseClient) return;
+            const email = document.getElementById('appAuthEmail').value.trim();
+            const password = document.getElementById('appAuthPassword').value.trim();
+            if (!email || !password || password.length < 6) {
+                showAuthFeedback("⚠️ 請輸入有效的 Email 與至少 6 碼密碼。");
+                return;
+            }
+            const btn = document.getElementById('appAuthSubmitBtn');
+            btn.disabled = true;
+            btn.textContent = "連線驗證中...";
+
+            try {
+                if (localAuthMode === 'register') {
+                    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                    if (error) throw error;
+                    if (data?.session) {
+                        showAuthFeedback("✅ 註冊成功！已自動登入並同步您的資料。");
+                        setTimeout(closeAuthModal, 1000);
+                    } else {
+                        showAuthFeedback("📩 註冊成功！請前往您的信箱點擊驗證連結，或直接切換至登入。");
+                    }
+                } else {
+                    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                    if (error) throw error;
+                    showAuthFeedback("✅ 登入成功！正在同步您的雲端看盤資料...");
+                    setTimeout(closeAuthModal, 800);
+                }
+            } catch (err) {
+                showAuthFeedback(`❌ ${err.message || '驗證失敗，請確認帳號密碼是否正確'}`);
+            } finally {
+                btn.disabled = false;
+                switchLocalAuthTab(localAuthMode);
+            }
+        }
+
+        async function signInWithOAuthProvider(providerName) {
+            if (!supabaseClient) return;
+            const providerLabels = { google: 'Google', apple: 'Apple', facebook: 'Facebook' };
+            try {
+                const { error } = await supabaseClient.auth.signInWithOAuth({
+                    provider: providerName,
+                    options: {
+                        redirectTo: window.location.origin
+                    }
+                });
+                if (error) {
+                    showAuthFeedback(`⚠️ ${providerLabels[providerName]} 登入尚未在 Supabase 後台啟用，您可先使用下方「本 App 專屬帳號」立即註冊登入！`);
+                }
+            } catch (e) {
+                showAuthFeedback(`⚠️ 無法啟動 ${providerLabels[providerName]} 登入，請改用下方專屬帳號登入。`);
+            }
+        }
+
+        async function handleCloudSignOut() {
+            if (!supabaseClient) return;
+            await supabaseClient.auth.signOut();
+            onUserLoggedOut();
+            closeAuthModal();
+        }
+
+        /* ================= 圖表外掛與股票核心邏輯 ================= */
         const verticalCrosshairPlugin = {
             id: 'verticalCrosshair',
             afterDraw: (chart) => {
@@ -630,6 +931,7 @@
                 localStorage.setItem('twstock_price_alerts', JSON.stringify(priceAlerts));
                 updateAlertCountBadge();
                 renderModalAlertsList();
+                pushLocalStateToCloud(false);
             }
         }
 
@@ -681,6 +983,7 @@
             renderModalAlertsList();
             renderWatchlist();
             checkAllPriceAlerts();
+            pushLocalStateToCloud(false);
         }
 
         function deletePriceAlert(id) {
@@ -689,6 +992,7 @@
             updateAlertCountBadge();
             renderModalAlertsList();
             renderWatchlist();
+            pushLocalStateToCloud(false);
         }
 
         function resetPriceAlert(id) {
@@ -698,6 +1002,7 @@
                 localStorage.setItem('twstock_price_alerts', JSON.stringify(priceAlerts));
                 updateAlertCountBadge();
                 renderModalAlertsList();
+                pushLocalStateToCloud(false);
             }
         }
 
@@ -734,7 +1039,6 @@
             }).join('');
         }
 
-        /* ================= 圖表手機放大/還原切換 ================= */
         function toggleChartZoom(boxId) {
             const box = document.getElementById(boxId);
             if (!box) return;
@@ -752,6 +1056,7 @@
             localStorage.setItem('twstock_fee_discount', String(brokerFeeDiscount));
             updateFeeBadgeUI();
             renderSidebarPortfolio();
+            pushLocalStateToCloud(false);
             if (currentViewMode === 'top5') renderTop5BuyDashboard();
             else {
                 runAIInvestmentAnalysis(STOCK_DATABASE[currentCode]);
@@ -812,6 +1117,7 @@
                     }
                     await syncAllRealDataOnce();
                     renderModalHoldingsList();
+                    pushLocalStateToCloud(false);
                     if (currentViewMode === 'top5') renderTop5BuyDashboard();
                     else renderPersonalHoldingDiagnosis(STOCK_DATABASE[currentCode]);
                     alert("✅ 備份還原成功！所有持股、自選、到價提醒與手續費設定已同步更新。");
@@ -866,14 +1172,12 @@
             const dVal = stock.kd?.d ?? 50;
             const rsiVal = stock.rsi?.val ?? 50;
 
-            // 技術面超賣分數 (KD/RSI 越低越接近超賣黃金買點)
             let techOversoldScore = 72;
             if (kVal <= 25 || rsiVal <= 35) techOversoldScore = 98;
             else if (kVal <= 38 || rsiVal <= 43) techOversoldScore = 92;
             else if (kVal <= 48 || rsiVal <= 48) techOversoldScore = 85;
             else techOversoldScore = Math.max(60, Math.round(105 - kVal * 0.6));
 
-            // 高股息殖利率分數
             const divYield = stock.dividendYield || 0;
             let divScore = 70;
             if (divYield >= 8.0) divScore = 98;
@@ -1035,6 +1339,7 @@
             renderWatchlist();
             renderSidebarPortfolio();
             showTop5Dashboard();
+            await initCloudAuthSession();
             await syncAllRealDataOnce();
             checkAllPriceAlerts();
             if (currentViewMode === 'top5') renderTop5BuyDashboard();
@@ -1688,6 +1993,7 @@
             if (idx > -1) watchlist.splice(idx, 1); else watchlist.unshift(currentCode);
             localStorage.setItem('twstock_watchlist', JSON.stringify(watchlist));
             updateWatchlistButtonUI(); renderWatchlist();
+            pushLocalStateToCloud(false);
         }
 
         function removeWatchlistItem(e, code) {
@@ -1695,6 +2001,7 @@
             watchlist = watchlist.filter(c => c !== code);
             localStorage.setItem('twstock_watchlist', JSON.stringify(watchlist));
             updateWatchlistButtonUI(); renderWatchlist();
+            pushLocalStateToCloud(false);
         }
 
         function updateWatchlistButtonUI() {
@@ -1760,9 +2067,9 @@
 
         function openPortfolioModal() { populateModalStockSelect(); updateFeeBadgeUI(); document.getElementById('modalStockSelect').value = currentCode; const ex = userHoldings[currentCode]; document.getElementById('modalAvgCost').value = ex ? ex.avgCost : ''; document.getElementById('modalShares').value = ex ? ex.shares : ''; renderModalHoldingsList(); document.getElementById('portfolioModal').classList.remove('hidden'); }
         function closePortfolioModal() { document.getElementById('portfolioModal').classList.add('hidden'); }
-        function saveHoldingFromModal() { const code = document.getElementById('modalStockSelect').value, avgCost = parseFloat(document.getElementById('modalAvgCost').value), shares = parseInt(document.getElementById('modalShares').value); if (!avgCost || avgCost <= 0 || !shares || shares <= 0) { alert('請輸入正確均價與股數'); return; } userHoldings[code] = { avgCost, shares }; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderModalHoldingsList(); selectStock(code); closePortfolioModal(); }
-        function quickSaveHolding(code) { const avgCost = parseFloat(document.getElementById('quickAvgCost').value), shares = parseInt(document.getElementById('quickShares').value); if (!avgCost || avgCost <= 0 || !shares || shares <= 0) { alert('請輸入有效均價與股數'); return; } userHoldings[code] = { avgCost, shares }; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderPersonalHoldingDiagnosis(STOCK_DATABASE[code]); }
-        function deleteHolding(code) { delete userHoldings[code]; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderModalHoldingsList(); if (code === currentCode) renderPersonalHoldingDiagnosis(STOCK_DATABASE[code]); }
+        function saveHoldingFromModal() { const code = document.getElementById('modalStockSelect').value, avgCost = parseFloat(document.getElementById('modalAvgCost').value), shares = parseInt(document.getElementById('modalShares').value); if (!avgCost || avgCost <= 0 || !shares || shares <= 0) { alert('請輸入正確均價與股數'); return; } userHoldings[code] = { avgCost, shares }; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderModalHoldingsList(); pushLocalStateToCloud(false); selectStock(code); closePortfolioModal(); }
+        function quickSaveHolding(code) { const avgCost = parseFloat(document.getElementById('quickAvgCost').value), shares = parseInt(document.getElementById('quickShares').value); if (!avgCost || avgCost <= 0 || !shares || shares <= 0) { alert('請輸入有效均價與股數'); return; } userHoldings[code] = { avgCost, shares }; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); pushLocalStateToCloud(false); renderPersonalHoldingDiagnosis(STOCK_DATABASE[code]); }
+        function deleteHolding(code) { delete userHoldings[code]; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderModalHoldingsList(); pushLocalStateToCloud(false); if (code === currentCode) renderPersonalHoldingDiagnosis(STOCK_DATABASE[code]); }
         function renderModalHoldingsList() { const c = document.getElementById('modalHoldingsList'), codes = Object.keys(userHoldings); if (codes.length === 0) { c.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">目前無任何持股紀錄</div>`; return; } c.innerHTML = codes.map(code => `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs"><div onclick="selectStock('${code}'); closePortfolioModal();" class="cursor-pointer"><span class="font-bold text-white">${STOCK_DATABASE[code]?.name || code} (${code})</span><span class="text-slate-400 ml-2 num-font">均價 ${userHoldings[code].avgCost} 元 · ${userHoldings[code].shares.toLocaleString()} 股</span></div><button onclick="deleteHolding('${code}')" class="text-red-400 hover:text-red-300 px-2 py-1">刪除</button></div>`).join(''); }
 
         function toggleAutoUpdate() { if (!isMarketOpenNow) { alert(`目前為休市時段（最新交易日：${latestTradeDateStr}），系統已鎖定最後收盤價。`); return; } isAutoUpdate = !isAutoUpdate; updateMarketStatusUI(isMarketOpenNow, latestTradeDateStr); }
