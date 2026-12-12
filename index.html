@@ -249,36 +249,35 @@
                 </div>
             </div>
 
-            <!-- 第二列：大盤三大指數「免滑動 3 格並排卡」 -->
+            <!-- 第二列：大盤三大指數「免滑動 3 格並排卡」(點擊可直接進入分時與K線分析頁) -->
             <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5 text-center sm:text-left">
-                <div class="bg-cardDark/90 border border-borderDark/80 rounded-lg px-2 py-1.5 sm:px-3">
+                <div onclick="selectStock('TSE', true)" title="點擊查看加權指數分時與K線分析" class="bg-cardDark/90 hover:bg-slate-800/90 border border-borderDark/80 hover:border-amber-400/60 rounded-lg px-2 py-1.5 sm:px-3 cursor-pointer transition active:scale-[0.98]">
                     <div class="text-[10px] text-slate-400 flex items-center justify-center sm:justify-between">
-                        <span>加權指數</span>
+                        <span>加權指數 ↗</span>
                         <span class="hidden sm:inline text-[9px] text-slate-500">TWSE</span>
                     </div>
                     <div id="headerTsePrice" class="num-font font-bold text-xs sm:text-sm text-white mt-0.5 truncate">--</div>
                     <div id="headerTseDiff" class="num-font text-[10px] sm:text-xs text-slate-400 truncate">--</div>
                 </div>
 
-                <div class="bg-cardDark/90 border border-borderDark/80 rounded-lg px-2 py-1.5 sm:px-3">
+                <div onclick="selectStock('OTC', true)" title="點擊查看櫃買指數分時與K線分析" class="bg-cardDark/90 hover:bg-slate-800/90 border border-borderDark/80 hover:border-amber-400/60 rounded-lg px-2 py-1.5 sm:px-3 cursor-pointer transition active:scale-[0.98]">
                     <div class="text-[10px] text-slate-400 flex items-center justify-center sm:justify-between">
-                        <span>櫃買指數</span>
+                        <span>櫃買指數 ↗</span>
                         <span class="hidden sm:inline text-[9px] text-slate-500">TPEx</span>
                     </div>
                     <div id="headerOtcPrice" class="num-font font-bold text-xs sm:text-sm text-white mt-0.5 truncate">--</div>
                     <div id="headerOtcDiff" class="num-font text-[10px] sm:text-xs text-slate-400 truncate">--</div>
                 </div>
 
-                <div class="bg-cardDark/90 border border-borderDark/80 rounded-lg px-2 py-1.5 sm:px-3">
+                <div onclick="selectStock('TXF', true)" title="點擊查看台指近全分時與K線分析" class="bg-cardDark/90 hover:bg-slate-800/90 border border-borderDark/80 hover:border-amber-400/60 rounded-lg px-2 py-1.5 sm:px-3 cursor-pointer transition active:scale-[0.98]">
                     <div class="text-[10px] text-slate-400 flex items-center justify-center sm:justify-between gap-1">
-                        <span>台指近全</span>
+                        <span>台指近全 ↗</span>
                         <span id="txfSessionBadge" class="px-1 rounded bg-purple-500/20 text-purple-300 text-[9px]">夜盤</span>
                     </div>
                     <div id="headerTxfPrice" class="num-font font-bold text-xs sm:text-sm text-white mt-0.5 truncate">--</div>
                     <div id="headerTxfDiff" class="num-font text-[10px] sm:text-xs text-slate-400 truncate">--</div>
                 </div>
             </div>
-        </div>
     </header>
 
     <!-- 主內容區：手機端為左右滑動 3 分頁 (Page 0: 市場/自選 | Page 1: 個股分析 | Page 2: 帳戶/持股診斷/設定) -->
@@ -1029,6 +1028,10 @@ closeAuthModal();
         Chart.register(verticalCrosshairPlugin, candlestickPlugin);
 
         const STOCK_DATABASE = {
+"TSE": { code: "TSE", name: "加權指數", market: "大盤", category: "INDEX", isIndex: true, typeLabel: "台灣發行量加權股價指數", sector: "證交所全市場大盤指標 · TWSE", prevClose: 38880.09, price: 36814.39, open: 37450.00, high: 37520.00, low: 36780.00, volume: 482500, pe: "-", pb: "-", dividendYield: 0, divFreq: "大盤指數", annualDiv: 0, companyDesc: "台灣證券交易所編製之全市場加權股價指數，反映上市股票整體多空趨勢與資金動能。", scores: { fund: 85, tech: 78, chip: 76, val: 82 }, supportLevels: [36500, 36000, 35400], resistLevels: [37350, 37850, 38500], kd: { k: 34.0, d: 39.5, signal: "大盤回測波段支撐觀察區" }, rsi: { val: 41.2, signal: "短線急跌乖離修正區" } },
+            "OTC": { code: "OTC", name: "櫃買指數", market: "櫃買", category: "INDEX", isIndex: true, typeLabel: "櫃買中心加權股價指數", sector: "中小型成長股與電子業風向球 · TPEx", prevClose: 310.30, price: 290.70, open: 298.50, high: 299.10, low: 289.80, volume: 128400, pe: "-", pb: "-", dividendYield: 0, divFreq: "櫃買指數", annualDiv: 0, companyDesc: "財團法人中華民國證券櫃檯買賣中心編製，代表台灣中小型成長股、半導體設備與生技族群活絡度。", scores: { fund: 82, tech: 74, chip: 75, val: 80 }, supportLevels: [288.0, 282.5, 276.0], resistLevels: [296.5, 302.0, 308.0], kd: { k: 29.5, d: 35.0, signal: "中小型股短線超跌待止穩" }, rsi: { val: 38.5, signal: "接近短線超賣支撐帶" } },
+            "TXF": { code: "TXF", name: "台指近全", market: "期貨", category: "FUTURES", isIndex: true, typeLabel: "臺股期貨近月 (日盤+夜盤)", sector: "期交所臺股期貨 · 夜盤領先指標", prevClose: 36522.00, price: 37301.00, open: 36680.00, high: 37380.00, low: 36610.00, volume: 164200, pe: "-", pb: "-", dividendYield: 0, divFreq: "期貨契約", annualDiv: 0, companyDesc: "臺灣期貨交易所近月臺股期貨（含一般交易時段與盤後夜盤），即時反映美股連動與次日台股開盤預期。", scores: { fund: 84, tech: 82, chip: 85, val: 80 }, supportLevels: [37000, 36700, 36350], resistLevels: [37500, 37850, 38200], kd: { k: 56.0, d: 51.2, signal: "夜盤反彈轉強領先現貨" }, rsi: { val: 54.8, signal: "多方承接力道回溫" } },
+            "2330": { code: "2330", name: "台積電",
             "2330": { code: "2330", name: "台積電", market: "市", category: "STOCK", typeLabel: "半導體個股", sector: "晶圓代工龍頭 · 權值股 · 季配息", prevClose: 2110.00, price: 2010.00, open: 2010.00, high: 2035.00, low: 2000.00, volume: 32658, pe: 22.8, pb: 6.1, dividendYield: 1.85, divFreq: "季配息", annualDiv: 18.0, companyDesc: "全球最大專業積體電路製造服務公司，先進製程 (3nm/2nm) 獨佔優勢。", scores: { fund: 95, tech: 84, chip: 86, val: 88 }, supportLevels: [1980, 1930, 1870], resistLevels: [2060, 2115, 2180], kd: { k: 42.5, d: 45.0, signal: "回測支撐浮現黃金擊球區" }, rsi: { val: 46.5, signal: "健康回檔承接區" } },
             "0050": { code: "0050", name: "元大台灣50", market: "市", category: "ETF", typeLabel: "市值型 ETF", sector: "追蹤台灣50指數 · 半年配息", prevClose: 91.10, price: 86.15, open: 87.45, high: 87.65, low: 85.70, volume: 338925, pe: 21.5, pb: 3.1, dividendYield: 3.15, divFreq: "半年配 (1/7月)", annualDiv: 2.0, companyDesc: "台灣最具代表性市值型 ETF，涵蓋台股市值前 50 大藍籌企業，長期隨台灣經濟成長。", scores: { fund: 90, tech: 86, chip: 82, val: 88 }, supportLevels: [84.40, 81.80, 78.40], resistLevels: [88.70, 91.30, 94.80], kd: { k: 38.0, d: 41.2, signal: "回測關鍵支撐適合分批買進" }, rsi: { val: 44.8, signal: "中長線多頭回檔良機" } },
             "00878": { code: "00878", name: "國泰永續高股息", market: "市", category: "ETF", typeLabel: "高股息 ETF", sector: "MSCI台灣ESG永續高股息 · 季配息", prevClose: 28.45, price: 27.50, open: 27.80, high: 27.95, low: 27.40, volume: 94230, pe: 14.2, pb: 1.9, dividendYield: 8.65, divFreq: "季配 (2/5/8/11月)", annualDiv: 1.97, companyDesc: "結合 ESG 評級與過去三年平均年化殖利率，成分股均衡配置金融與 AI 族群。", scores: { fund: 88, tech: 85, chip: 85, val: 92 }, supportLevels: [27.05, 26.40, 25.60], resistLevels: [28.10, 28.75, 29.50], kd: { k: 35.4, d: 38.9, signal: "高殖利率護體接近支撐" }, rsi: { val: 45.0, signal: "走勢穩健抗跌" } },
@@ -1287,7 +1290,7 @@ closeAuthModal();
         }
 
         function renderTop5BuyDashboard() {
-            const allStocks = Object.values(STOCK_DATABASE);
+            const allStocks = Object.values(STOCK_DATABASE).filter(s => !s.isIndex);
             document.getElementById('scanPoolCount').textContent = allStocks.length;
             const ranked = allStocks.map(s => ({ stock: s, ...evaluateBuyPointScore(s, currentRadarStrategy) }))
                 .sort((a, b) => b.totalBuyScore - a.totalBuyScore).slice(0, 5);
@@ -1391,6 +1394,31 @@ closeAuthModal();
                             document.getElementById('txfSessionBadge').textContent = mData.txf.session || '期交所';
                             renderHeaderIndexCard('headerTxfPrice', 'headerTxfDiff', mData.txf);
                         }
+renderHeaderIndexCard('headerTxfPrice', 'headerTxfDiff', mData.txf);
+                        }
+
+                        // 同步更新三大指數詳細資料物件，供點擊進入分時/K線分析頁使用
+                        const syncIndexObj = (code, idxData, label) => {
+                            if (!idxData || !idxData.price || !STOCK_DATABASE[code]) return;
+                            const obj = STOCK_DATABASE[code];
+                            obj.price = parseFloat(idxData.price);
+                            obj.prevClose = parseFloat(idxData.prevClose) || obj.price;
+                            obj.open = parseFloat(idxData.open) || obj.prevClose;
+                            obj.high = parseFloat(idxData.high) || Math.max(obj.open, obj.price);
+                            obj.low = parseFloat(idxData.low) || Math.min(obj.open, obj.price);
+                            if (idxData.volume) obj.volume = parseInt(idxData.volume);
+                            if (label) obj.sector = `期交所臺股期貨 · ${label}即時走勢`;
+                            obj.supportLevels = [alignToTwTick(obj.price * 0.992), alignToTwTick(obj.price * 0.982), alignToTwTick(obj.price * 0.970)];
+                            obj.resistLevels = [alignToTwTick(obj.price * 1.008), alignToTwTick(obj.price * 1.018), alignToTwTick(obj.price * 1.030)];
+                            if (Array.isArray(idxData.intradayPrices) && idxData.intradayPrices.length > 1) {
+                                obj._realIntraday = { labels: idxData.intradayLabels || idxData.intradayPrices.map((_, i) => `${i}`), prices: idxData.intradayPrices };
+                            }
+                        };
+                        syncIndexObj('TSE', mData.tse);
+                        syncIndexObj('OTC', mData.otc);
+                        syncIndexObj('TXF', mData.txf, mData.txf?.session);
+
+                        updateMarketStatusUI(checkTWMarketTradingHours(mData.rawDate), latestTradeDateStr);
                         updateMarketStatusUI(checkTWMarketTradingHours(mData.rawDate), latestTradeDateStr);
                     }
                 }
@@ -1644,12 +1672,20 @@ closeAuthModal();
                 if (stock.price && Math.abs(intradaySeries[intradaySeries.length - 1] - stock.price) > 0.001) intradaySeries[intradaySeries.length - 1] = stock.price;
                 if (notice) notice.classList.add('hidden');
             } else {
-                intradayLabels = ["09:00", isMarketOpenNow ? "盤中最新" : "13:30"];
-                intradaySeries = [stock.open || stock.price, stock.price];
-                if (notice) {
-                    notice.textContent = "目前顯示最新收盤點位（分鐘線明細將於開盤後更新）";
-                    notice.classList.remove('hidden');
-                    setTimeout(() => notice.classList.add('hidden'), 2000);
+                if (stock.isIndex) {
+                    const o = stock.open || stock.prevClose, h = stock.high || stock.price, l = stock.low || stock.price, c = stock.price;
+                    const mid1 = +((o + h) / 2).toFixed(2), mid2 = +((h + l) / 2).toFixed(2), mid3 = +((l + c) / 2).toFixed(2);
+                    intradayLabels = ["09:00", "09:45", "10:30", "11:15", "12:00", "12:45", isMarketOpenNow ? "最新" : "收盤"];
+                    intradaySeries = c >= o ? [o, l, mid1, h, mid2, mid3, c] : [o, h, mid1, l, mid2, mid3, c];
+                    if (notice) notice.classList.add('hidden');
+                } else {
+                    intradayLabels = ["09:00", isMarketOpenNow ? "盤中最新" : "13:30"];
+                    intradaySeries = [stock.open || stock.price, stock.price];
+                    if (notice) {
+                        notice.textContent = "目前顯示最新收盤點位（分鐘線明細將於開盤後更新）";
+                        notice.classList.remove('hidden');
+                        setTimeout(() => notice.classList.add('hidden'), 2000);
+                    }
                 }
             }
         }
