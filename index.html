@@ -26,6 +26,38 @@
             }
         }
     </script>
+/* 原生級開機啟動封面動畫 */
+@keyframes splashLogoFloat {
+    0% { opacity: 0; transform: scale(0.86) translateY(10px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes splashTextRise {
+    0% { opacity: 0; transform: translateY(12px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+@keyframes splashChartDraw {
+    0% { stroke-dashoffset: 180; }
+    100% { stroke-dashoffset: 0; }
+}
+@keyframes splashBarLoad {
+    0% { width: 8%; }
+    45% { width: 62%; }
+    85% { width: 92%; }
+    100% { width: 100%; }
+}
+.splash-logo-anim { animation: splashLogoFloat 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+.splash-text-anim { animation: splashTextRise 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.15s both; }
+.splash-line-anim { stroke-dasharray: 180; animation: splashChartDraw 1.05s ease-out 0.2s forwards; }
+.splash-bar-anim { animation: splashBarLoad 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+#appSplashOverlay {
+    transition: opacity 0.45s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.45s;
+}
+#appSplashOverlay.splash-hidden {
+    opacity: 0;
+    transform: scale(1.03);
+    visibility: hidden;
+    pointer-events: none;
+}
     <style>
         body { background-color: #0b0e14; color: #e2e8f0; font-family: 'Noto Sans TC', 'Inter', sans-serif; overflow-x: hidden; -webkit-tap-highlight-color: transparent; }
         .num-font { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
@@ -41,7 +73,57 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
+<!-- 全螢幕 App 開機啟動封面 (點擊任意處可立即進入) -->
+<div id="appSplashOverlay" onclick="dismissSplashScreen()" class="fixed inset-0 z-[100] bg-[#080a0f] flex flex-col items-center justify-between py-12 px-6 select-none cursor-pointer overflow-hidden">
+    <div class="absolute inset-0 pointer-events-none" style="background-image: radial-gradient(circle at 50% 42%, rgba(239, 68, 68, 0.16), rgba(245, 158, 11, 0.08) 38%, transparent 70%), linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px); background-size: 100% 100%, 36px 36px, 36px 36px;"></div>
 
+    <div class="relative z-10 flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] text-slate-400 tracking-wider">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
+        <span>TWSE · TPEx · TAIFEX REAL-TIME</span>
+    </div>
+
+    <div class="relative z-10 flex flex-col items-center text-center my-auto">
+        <div class="splash-logo-anim relative w-24 h-24 sm:w-28 sm:h-28 rounded-[28px] bg-gradient-to-br from-[#ef4444] via-[#dc2626] to-[#f59e0b] p-[2px] shadow-[0_18px_50px_rgba(239,68,68,0.38)]">
+            <div class="w-full h-full rounded-[26px] bg-gradient-to-b from-[#1a1418] to-[#0f1219] flex flex-col items-center justify-center relative overflow-hidden">
+                <svg class="w-20 h-14 overflow-visible" viewBox="0 0 100 60" fill="none">
+                    <defs>
+                        <linearGradient id="splashGoldGrad" x1="0" y1="0" x2="100" y2="0" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#f87171"/>
+                            <stop offset="55%" stop-color="#fbbf24"/>
+                            <stop offset="100%" stop-color="#fef08a"/>
+                        </linearGradient>
+                    </defs>
+                    <rect x="14" y="34" width="4" height="14" rx="1" fill="rgba(239,68,68,0.25)"/>
+                    <rect x="30" y="28" width="4" height="18" rx="1" fill="rgba(16,185,129,0.25)"/>
+                    <rect x="46" y="22" width="4" height="16" rx="1" fill="rgba(239,68,68,0.3)"/>
+                    <rect x="62" y="16" width="4" height="20" rx="1" fill="rgba(239,68,68,0.35)"/>
+                    <rect x="78" y="8" width="4" height="18" rx="1" fill="rgba(245,158,11,0.4)"/>
+                    <path class="splash-line-anim" d="M10 46 L28 36 L44 40 L64 21 L76 24 L90 10" stroke="url(#splashGoldGrad)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="90" cy="10" r="4" fill="#fde047"/>
+                </svg>
+                <span class="text-[11px] font-bold tracking-[0.22em] text-amber-300/90 mt-0.5">台股智投</span>
+            </div>
+        </div>
+
+        <div class="splash-text-anim mt-6 space-y-2">
+            <div class="flex items-center justify-center gap-2">
+                <h1 class="text-2xl sm:text-3xl font-bold tracking-wider text-white">台股智投</h1>
+                <span class="px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-400 to-yellow-300 text-slate-950 font-extrabold text-xs tracking-widest shadow">PRO</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-400 tracking-[0.14em] font-medium">AI 多維度量化看盤 · 分批買點與持股精算終端</p>
+        </div>
+    </div>
+
+    <div class="relative z-10 w-full max-w-xs flex flex-col items-center gap-2.5">
+        <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden p-[1px] border border-white/5">
+            <div class="splash-bar-anim h-full rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-yellow-300"></div>
+        </div>
+        <div class="flex items-center justify-between w-full text-[11px] text-slate-400">
+            <span id="splashStatusText">正在同步證交所與期交所即時行情...</span>
+            <span class="text-amber-400/80">點擊略過</span>
+        </div>
+    </div>
+</div>
     <!-- 頂部到價觸發即時橫幅 -->
     <div id="alertToastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-amber-500 text-slate-950 px-4 py-3 rounded-xl shadow-2xl border-2 border-white/80 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
@@ -540,6 +622,16 @@
     </div>
 
     <script>
+let splashDismissed = false;
+function dismissSplashScreen() {
+    if (splashDismissed) return;
+    splashDismissed = true;
+    const overlay = document.getElementById('appSplashOverlay');
+    if (overlay) {
+        overlay.classList.add('splash-hidden');
+        setTimeout(() => overlay.remove(), 500);
+    }
+}
         /* ================= Supabase 雲端連線初始化 ================= */
         const SUPABASE_URL = "https://bacqresuaqkxzuzoubws.supabase.co";
         const SUPABASE_ANON_KEY = "sb_publishable_HmFLN5TNI4i5feyk0OvAag_RSnIFqiJ";
@@ -1331,6 +1423,7 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
+setTimeout(dismissSplashScreen, 1550);
             if (window.lucide) lucide.createIcons();
             updateFeeBadgeUI();
             updateAlertCountBadge();
