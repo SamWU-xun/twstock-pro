@@ -39,6 +39,11 @@
         .flash-up { animation: pulse-flash-up 0.6s ease-out; }
         .flash-down { animation: pulse-flash-down 0.6s ease-out; }
 
+        /* 手機狀態列安全間距：確保不被時間、電量、瀏海擋住 */
+        .safe-top-header {
+            padding-top: max(0.65rem, calc(env(safe-area-inset-top) + 0.45rem));
+        }
+
         /* 手機端左右橫向滑動分頁容器 (CSS Scroll Snap) */
         @media (max-width: 1023px) {
             #mobileSwipePager {
@@ -53,7 +58,7 @@
                 width: 100%;
                 scroll-snap-align: start;
                 scroll-snap-stop: always;
-                padding-bottom: 5.2rem;
+                padding-bottom: 5.5rem;
             }
         }
 
@@ -97,7 +102,7 @@
     <div id="appSplashOverlay" onclick="dismissSplashScreen()" class="fixed inset-0 z-[100] bg-[#080a0f] flex flex-col items-center justify-between py-12 px-6 select-none cursor-pointer overflow-hidden">
         <div class="absolute inset-0 pointer-events-none" style="background-image: radial-gradient(circle at 50% 42%, rgba(239, 68, 68, 0.16), rgba(245, 158, 11, 0.08) 38%, transparent 70%), linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px); background-size: 100% 100%, 36px 36px, 36px 36px;"></div>
 
-        <div class="relative z-10 flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] text-slate-400 tracking-wider">
+        <div class="relative z-10 flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[11px] text-slate-400 tracking-wider mt-4">
             <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>
             <span>TWSE · TPEx · TAIFEX REAL-TIME</span>
         </div>
@@ -146,7 +151,7 @@
     </div>
 
     <!-- 頂部到價觸發即時橫幅 -->
-    <div id="alertToastBanner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-amber-500 text-slate-950 px-4 py-3 rounded-xl shadow-2xl border-2 border-white/80 flex items-center justify-between gap-3">
+    <div id="alertToastBanner" class="hidden fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-amber-500 text-slate-950 px-4 py-3 rounded-xl shadow-2xl border-2 border-white/80 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
             <span class="text-xl">🔔</span>
             <div>
@@ -157,8 +162,8 @@
         <button onclick="document.getElementById('alertToastBanner').classList.add('hidden')" class="px-2.5 py-1.5 rounded-lg bg-slate-950/20 font-bold text-xs">知道了</button>
     </div>
 
-    <!-- 頂部精簡導覽列 + 免滑動大盤三宮格 -->
-    <header class="bg-panelDark border-b border-borderDark sticky top-0 z-40 px-3 py-2">
+    <!-- 頂部精簡導覽列 (含安全區域避開時間與電量列) + 免滑動大盤三宮格 -->
+    <header class="safe-top-header bg-panelDark border-b border-borderDark sticky top-0 z-40 px-3 pb-2.5">
         <div class="max-w-[1680px] mx-auto space-y-2">
             <!-- 第一列：Logo + 狀態 + (電腦版功能鍵 / 手機版雲端快速狀態) -->
             <div class="flex items-center justify-between gap-2">
@@ -176,7 +181,7 @@
                     </div>
                 </div>
 
-                <!-- 手機版右上角：直接顯示目前所在頁面指示與快速跳轉帳戶 -->
+                <!-- 手機版右上角：直接顯示目前登入狀態與快速跳轉帳戶 -->
                 <div class="flex lg:hidden items-center gap-1.5">
                     <button onclick="goToMobilePage(2)" id="mobileHeaderAuthBadge" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 text-[11px] font-bold flex items-center gap-1">
                         <span>☁️</span><span id="mobileAuthLabel">未登入</span>
@@ -203,7 +208,7 @@
                 </div>
             </div>
 
-            <!-- 第二列：大盤三大指數「免滑動 3 格並排卡」(手機一屏同時顯示加權/櫃買/台指期) -->
+            <!-- 第二列：大盤三大指數「免滑動 3 格並排卡」 -->
             <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5 text-center sm:text-left">
                 <div class="bg-cardDark/90 border border-borderDark/80 rounded-lg px-2 py-1.5 sm:px-3">
                     <div class="text-[10px] text-slate-400 flex items-center justify-center sm:justify-between">
@@ -235,17 +240,17 @@
         </div>
     </header>
 
-    <!-- 主內容區：手機端為左右滑動 3 分頁 (Page 0: 市場/自選 | Page 1: 個股分析 | Page 2: 帳戶/設定)；電腦端自動三欄並排 -->
+    <!-- 主內容區：手機端為左右滑動 3 分頁 (Page 0: 市場/自選 | Page 1: 個股分析 | Page 2: 帳戶/持股診斷/設定) -->
     <main id="mobileSwipePager" class="flex-1 max-w-[1680px] w-full mx-auto lg:p-3 lg:grid lg:grid-cols-12 lg:gap-3.5 no-scrollbar">
 
-        <!-- ================= 【第 1 頁 (左頁)：搜尋、Top 5 買點雷達與自選看盤】 ================= -->
-        <section id="pageMarketWatch" class="mobile-page-slide p-3 lg:p-0 lg:col-span-4 flex flex-col gap-3">
+        <!-- ================= 【第 1 頁 (左頁)：搜尋、自選看盤與 Top 5 買點雷達】 ================= -->
+        <section id="pageMarketWatch" class="mobile-page-slide pt-3.5 px-3 pb-3 lg:p-0 lg:col-span-4 flex flex-col gap-3">
             <!-- 搜尋輸入框 -->
             <div class="relative">
                 <div class="relative flex items-center">
                     <i data-lucide="search" class="w-4 h-4 text-amber-400 absolute left-3"></i>
                     <input type="text" id="stockSearchInput" placeholder="搜尋股票代號或名稱 (例: 2330, 00919)..." 
-                        class="w-full min-h-[42px] bg-panelDark border border-amber-500/40 focus:border-amber-400 rounded-xl pl-9 pr-9 py-2 text-sm text-white placeholder-slate-400 outline-none shadow-lg transition">
+                        class="w-full min-h-[44px] bg-panelDark border border-amber-500/40 focus:border-amber-400 rounded-xl pl-9 pr-9 py-2.5 text-sm text-white placeholder-slate-400 outline-none shadow-lg transition">
                     <button id="clearSearchBtn" class="hidden absolute right-2.5 p-1 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
                 </div>
                 <div id="searchDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-cardDark border border-borderDark rounded-xl shadow-2xl max-h-80 overflow-y-auto z-50"></div>
@@ -291,7 +296,7 @@
         </section>
 
         <!-- ================= 【第 2 頁 (中間頁)：個股深度分析、走勢圖與 AI 買賣決策】 ================= -->
-        <section id="pageStockAnalysis" class="mobile-page-slide p-3 lg:p-0 lg:col-span-5 flex flex-col gap-3">
+        <section id="pageStockAnalysis" class="mobile-page-slide pt-3.5 px-3 pb-3 lg:p-0 lg:col-span-5 flex flex-col gap-3">
             <!-- 個股即時行情與圖表卡 -->
             <div class="bg-panelDark border border-borderDark rounded-xl p-3.5">
                 <div class="flex items-start justify-between gap-2">
@@ -448,23 +453,11 @@
                     </div>
                 </div>
             </div>
-
-            <!-- 單一股票個人持股診斷卡 -->
-            <div class="bg-panelDark border border-sky-500/30 rounded-xl p-3.5 shadow-lg">
-                <div class="flex items-center justify-between pb-2 border-b border-borderDark">
-                    <div class="flex items-center gap-2">
-                        <span class="p-1.5 rounded-lg bg-sky-500/20 text-sky-400"><i data-lucide="user-check" class="w-4 h-4"></i></span>
-                        <div><h2 class="font-bold text-xs text-white">個人持股專屬診斷 (含稅費與攤平)</h2><p id="holdingModeSubtitle" class="text-[10px] text-slate-400">依券商折扣精算損益兩平價</p></div>
-                    </div>
-                    <button onclick="goToMobilePage(2)" class="lg:hidden text-xs bg-sky-500/20 text-sky-300 px-2.5 py-1 rounded border border-sky-500/30">管理全部 →</button>
-                </div>
-                <div id="personalHoldingAnalysisContent" class="mt-2"></div>
-            </div>
         </section>
 
-        <!-- ================= 【第 3 頁 (右頁)：個人帳戶、雲端同步、持股與系統設定】 ================= -->
-        <section id="pageAccountSettings" class="mobile-page-slide p-3 lg:p-0 lg:col-span-3 flex flex-col gap-3">
-            <!-- 1. 雲端帳號登入與跨裝置同步卡片（直接內嵌在右頁，手機不用再點開彈窗就能操作） -->
+        <!-- ================= 【第 3 頁 (右頁)：個人帳戶、持股部位、持股專屬診斷與系統設定】 ================= -->
+        <section id="pageAccountSettings" class="mobile-page-slide pt-3.5 px-3 pb-3 lg:p-0 lg:col-span-3 flex flex-col gap-3">
+            <!-- 1. 雲端帳號登入與跨裝置同步卡片 -->
             <div class="bg-panelDark border border-indigo-500/40 rounded-xl p-3.5 shadow-lg space-y-3">
                 <div class="flex items-center justify-between border-b border-borderDark pb-2">
                     <div class="flex items-center gap-2">
@@ -535,11 +528,26 @@
                 <div id="sidebarPortfolioSummary" class="p-3 space-y-2"></div>
             </div>
 
-            <!-- 3. 到價提醒通知與手續費/備份設定 -->
+            <!-- 3. 個人持股專屬診斷 (含稅費與加碼攤平模擬器) —— 已移至持股部位下方 -->
+            <div class="bg-panelDark border border-sky-500/30 rounded-xl p-3.5 shadow-lg">
+                <div class="flex items-center justify-between pb-2 border-b border-borderDark">
+                    <div class="flex items-center gap-2">
+                        <span class="p-1.5 rounded-lg bg-sky-500/20 text-sky-400"><i data-lucide="user-check" class="w-4 h-4"></i></span>
+                        <div>
+                            <h2 class="font-bold text-xs text-white">個人持股專屬診斷 (稅費/攤平試算)</h2>
+                            <p id="holdingModeSubtitle" class="text-[10px] text-slate-400">依券商折扣精算損益兩平價</p>
+                        </div>
+                    </div>
+                    <button onclick="openPortfolioModal()" class="text-[11px] bg-sky-500/20 text-sky-300 px-2 py-1 rounded border border-sky-500/30">全部管理</button>
+                </div>
+                <div id="personalHoldingAnalysisContent" class="mt-2.5"></div>
+            </div>
+
+            <!-- 4. 到價提醒通知與手續費/備份設定 -->
             <div class="bg-panelDark border border-borderDark rounded-xl p-3.5 space-y-3 text-xs">
                 <div class="font-bold text-white flex items-center justify-between border-b border-borderDark pb-2">
                     <span>⚙️ 推播提醒、手續費與資料備份</span>
-                    <button onclick="openAlertModal()" class="text-sky-400 font-bold">+ 新增到價提醒 (<span class="activeAlertCountText num-font">0</span>)</button>
+                    <button onclick="openAlertModal()" class="text-sky-400 font-bold">+ 新增提醒 (<span class="activeAlertCountText num-font">0</span>)</button>
                 </div>
 
                 <div class="flex items-center justify-between gap-2 bg-cardDark/60 p-2.5 rounded-lg border border-borderDark">
@@ -579,7 +587,7 @@
             </button>
             <button onclick="goToMobilePage(2)" id="navTab-2" class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400 font-medium transition">
                 <i data-lucide="user-cog" class="w-4 h-4"></i>
-                <span class="text-[11px] mt-0.5">帳戶與設定</span>
+                <span class="text-[11px] mt-0.5">持股與設定</span>
             </button>
         </div>
     </nav>
@@ -591,7 +599,7 @@
                 <h3 class="font-bold text-base text-white">☁️ 雲端帳號登入與跨裝置同步</h3>
                 <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
             </div>
-            <p class="text-xs text-slate-300">請直接在右側「帳戶與設定」面板完成 Google / Apple / Facebook 或本 App 專屬帳號登入與同步。</p>
+            <p class="text-xs text-slate-300">請直接在右側「持股與設定」面板完成 Google / Apple / Facebook 或本 App 專屬帳號登入與同步。</p>
             <button onclick="closeAuthModal(); goToMobilePage(2);" class="w-full min-h-[40px] bg-indigo-500 text-white font-bold text-xs rounded-xl">前往帳戶設定面板</button>
         </div>
     </div>
@@ -1466,7 +1474,6 @@
             const navLabel = document.getElementById('navTabAnalysisLabel');
             if (navLabel) navLabel.textContent = `${stock.name} 分析`;
 
-            // 手機端點擊任一股票自動平滑滑動至「中間頁：個股深度分析」
             if (autoSwipeToAnalysis) goToMobilePage(1);
 
             document.getElementById('intradayEmptyNotice').classList.remove('hidden');
@@ -1790,14 +1797,14 @@
             const container = document.getElementById('personalHoldingAnalysisContent'), subtitle = document.getElementById('holdingModeSubtitle'), holding = userHoldings[stock.code];
             const feeLabel = brokerFeeDiscount === 1.0 ? '10折' : `${+(brokerFeeDiscount * 10).toFixed(1)}折`;
             if (!holding) {
-                subtitle.textContent = `尚未登記「${stock.name}」持股 · 手續費 ${feeLabel}`;
-                container.innerHTML = `<div class="bg-cardDark/60 border border-dashed border-slate-600 rounded-lg p-3 text-center space-y-2"><p class="text-[11px] text-slate-300">輸入 <strong class="text-white">${stock.name} (${stock.code})</strong> 均價與股數，依手續費 <strong class="text-amber-400">${feeLabel}</strong> 精算損益兩平價。</p><div class="grid grid-cols-2 gap-2 text-left"><div><label class="text-[10px] text-slate-400">持有均價 (元)</label><input type="number" step="0.01" id="quickAvgCost" placeholder="輸入均價" class="w-full min-h-[36px] bg-panelDark border border-borderDark rounded px-2 py-1 text-xs text-white num-font"></div><div><label class="text-[10px] text-slate-400">持有股數 (1000股=1張)</label><input type="number" id="quickShares" placeholder="輸入股數" class="w-full min-h-[36px] bg-panelDark border border-borderDark rounded px-2 py-1 text-xs text-white num-font"></div></div><button onclick="quickSaveHolding('${stock.code}')" class="w-full min-h-[38px] bg-sky-500 text-slate-950 font-bold text-xs py-1.5 rounded-lg">存入持股並生成專屬診斷</button></div>`;
+                subtitle.textContent = `目前分析標的：${stock.name} (${stock.code}) · 手續費 ${feeLabel}`;
+                container.innerHTML = `<div class="bg-cardDark/60 border border-dashed border-slate-600 rounded-lg p-3 text-center space-y-2"><p class="text-[11px] text-slate-300">尚未登記 <strong class="text-white">${stock.name} (${stock.code})</strong> 持股，可於此快速輸入均價與股數計算損益兩平價。</p><div class="grid grid-cols-2 gap-2 text-left"><div><label class="text-[10px] text-slate-400">持有均價 (元)</label><input type="number" step="0.01" id="quickAvgCost" placeholder="輸入均價" class="w-full min-h-[36px] bg-panelDark border border-borderDark rounded px-2 py-1 text-xs text-white num-font"></div><div><label class="text-[10px] text-slate-400">持有股數 (1000股=1張)</label><input type="number" id="quickShares" placeholder="輸入股數" class="w-full min-h-[36px] bg-panelDark border border-borderDark rounded px-2 py-1 text-xs text-white num-font"></div></div><button onclick="quickSaveHolding('${stock.code}')" class="w-full min-h-[38px] bg-sky-500 text-slate-950 font-bold text-xs py-1.5 rounded-lg">存入持股並顯示專屬診斷</button></div>`;
                 return;
             }
             const { netProfit, netProfitPct, breakEvenPrice } = calcRealNetPnL(stock, holding.avgCost, holding.shares);
             const isProfit = netProfit >= 0, profitColor = isProfit ? 'text-twUp' : 'text-twDown';
             const estAnnualDiv = Math.round(holding.shares * stock.annualDiv), costYield = ((stock.annualDiv / holding.avgCost) * 100).toFixed(2);
-            subtitle.textContent = `持有 ${(holding.shares / 1000).toFixed(2)} 張 · 手續費 ${feeLabel}`;
+            subtitle.textContent = `${stock.name} (${stock.code}) · 持有 ${(holding.shares / 1000).toFixed(2)} 張`;
             container.innerHTML = `<div class="space-y-2 text-xs"><div class="grid grid-cols-3 gap-1.5 bg-cardDark p-2 rounded-lg border border-borderDark num-font"><div><div class="text-[9px] text-slate-400 font-sans">均價 / 保本賣價</div><div class="font-bold text-white text-[11px] mt-0.5">${holding.avgCost.toFixed(2)} / <span class="text-amber-300">${breakEvenPrice}</span></div></div><div><div class="text-[9px] text-slate-400 font-sans">含稅費淨損益</div><div class="font-bold ${profitColor} text-[11px] mt-0.5">${isProfit ? '+' : ''}${Math.round(netProfit).toLocaleString()} (${netProfitPct}%)</div></div><div><div class="text-[9px] text-slate-400 font-sans">${stock.category === 'ETF' ? '預估年領股息' : '目前市價'}</div><div class="font-bold ${stock.category === 'ETF' ? 'text-amber-400' : profitColor} text-[11px] mt-0.5">${stock.category === 'ETF' ? '$' + estAnnualDiv.toLocaleString() + ' (' + costYield + '%)' : stock.price.toFixed(2) + ' 元'}</div></div></div><div class="bg-cardDark/90 p-2 rounded-lg border border-sky-500/30 space-y-1.5"><div class="flex items-center justify-between text-[10px]"><span class="font-bold text-sky-300">🧮 分批加碼攤平模擬器</span><span class="text-slate-400">預帶第1買點</span></div><div class="grid grid-cols-2 gap-1.5 num-font"><div class="flex items-center bg-panelDark border border-borderDark rounded px-2 py-1"><span class="text-[10px] text-slate-400 mr-1 font-sans">買價</span><input type="number" step="0.05" id="avgSimPrice" value="${stock.supportLevels[0].toFixed(2)}" oninput="recalcAveragingDown('${stock.code}')" class="w-full bg-transparent text-xs text-white outline-none"></div><div class="flex items-center bg-panelDark border border-borderDark rounded px-2 py-1"><span class="text-[10px] text-slate-400 mr-1 font-sans">股數</span><input type="number" step="100" id="avgSimShares" value="100" oninput="recalcAveragingDown('${stock.code}')" class="w-full bg-transparent text-xs text-white outline-none"></div></div><div id="avgSimResult" class="text-[10px] num-font text-slate-200 bg-panelDark/70 px-2 py-1 rounded"></div></div></div>`;
             recalcAveragingDown(stock.code);
         }
@@ -1842,7 +1849,7 @@
                 const s = STOCK_DATABASE[code], h = userHoldings[code]; if (!s || !h) return '';
                 const { netProfit, netProfitPct } = calcRealNetPnL(s, h.avgCost, h.shares);
                 totalVal += s.price * h.shares; totalCost += h.avgCost * h.shares; totalNetPnl += netProfit;
-                return `<div onclick="selectStock('${code}', true)" class="p-2.5 rounded-lg bg-cardDark/60 hover:bg-cardDark border border-borderDark/70 cursor-pointer flex items-center justify-between text-xs transition"><div><div class="font-bold text-white">${s.name} <span class="num-font text-[10px] text-slate-400">${code}</span></div><div class="text-[10px] text-slate-400 num-font">${(h.shares / 1000).toFixed(2)}張 · 均${h.avgCost}</div></div><div class="text-right num-font"><div class="font-bold ${netProfit >= 0 ? 'text-twUp' : 'text-twDown'}">${netProfit >= 0 ? '+' : ''}${Math.round(netProfit).toLocaleString()}</div><div class="text-[10px] ${netProfit >= 0 ? 'text-twUp' : 'text-twDown'}">${netProfit >= 0 ? '+' : ''}${netProfitPct}%</div></div></div>`;
+                return `<div onclick="selectStock('${code}', false); renderPersonalHoldingDiagnosis(STOCK_DATABASE['${code}']);" class="p-2.5 rounded-lg bg-cardDark/60 hover:bg-cardDark border ${code === currentCode ? 'border-sky-400' : 'border-borderDark/70'} cursor-pointer flex items-center justify-between text-xs transition"><div><div class="font-bold text-white">${s.name} <span class="num-font text-[10px] text-slate-400">${code}</span></div><div class="text-[10px] text-slate-400 num-font">${(h.shares / 1000).toFixed(2)}張 · 均${h.avgCost}</div></div><div class="text-right num-font"><div class="font-bold ${netProfit >= 0 ? 'text-twUp' : 'text-twDown'}">${netProfit >= 0 ? '+' : ''}${Math.round(netProfit).toLocaleString()}</div><div class="text-[10px] ${netProfit >= 0 ? 'text-twUp' : 'text-twDown'}">${netProfit >= 0 ? '+' : ''}${netProfitPct}%</div></div></div>`;
             }).join('');
             const totalPct = totalCost > 0 ? ((totalNetPnl / totalCost) * 100).toFixed(2) : '0.00';
             container.innerHTML = `<div class="bg-cardDark p-2.5 rounded-lg border border-borderDark flex items-center justify-between"><div><div class="text-[10px] text-slate-400">總持倉市值</div><div class="num-font font-bold text-sm text-white">$${Math.round(totalVal).toLocaleString()}</div></div><div class="text-right"><div class="text-[10px] text-slate-400">扣稅費淨損益</div><div class="num-font font-bold text-sm ${totalNetPnl >= 0 ? 'text-twUp' : 'text-twDown'}">${totalNetPnl >= 0 ? '+' : ''}${Math.round(totalNetPnl).toLocaleString()} (${totalPct}%)</div></div></div><div class="space-y-1.5">${itemsHtml}</div>`;
@@ -1856,10 +1863,10 @@
 
         function openPortfolioModal() { populateModalStockSelect(); document.getElementById('modalStockSelect').value = currentCode; const ex = userHoldings[currentCode]; document.getElementById('modalAvgCost').value = ex ? ex.avgCost : ''; document.getElementById('modalShares').value = ex ? ex.shares : ''; renderModalHoldingsList(); document.getElementById('portfolioModal').classList.remove('hidden'); }
         function closePortfolioModal() { document.getElementById('portfolioModal').classList.add('hidden'); }
-        function saveHoldingFromModal() { const code = document.getElementById('modalStockSelect').value, avgCost = parseFloat(document.getElementById('modalAvgCost').value), shares = parseInt(document.getElementById('modalShares').value); if (!avgCost || avgCost <= 0 || !shares || shares <= 0) { alert('請輸入正確均價與股數'); return; } userHoldings[code] = { avgCost, shares }; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderModalHoldingsList(); pushLocalStateToCloud(false); selectStock(code, true); closePortfolioModal(); }
+        function saveHoldingFromModal() { const code = document.getElementById('modalStockSelect').value, avgCost = parseFloat(document.getElementById('modalAvgCost').value), shares = parseInt(document.getElementById('modalShares').value); if (!avgCost || avgCost <= 0 || !shares || shares <= 0) { alert('請輸入正確均價與股數'); return; } userHoldings[code] = { avgCost, shares }; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderModalHoldingsList(); pushLocalStateToCloud(false); selectStock(code, false); closePortfolioModal(); }
         function quickSaveHolding(code) { const avgCost = parseFloat(document.getElementById('quickAvgCost').value), shares = parseInt(document.getElementById('quickShares').value); if (!avgCost || avgCost <= 0 || !shares || shares <= 0) { alert('請輸入有效均價與股數'); return; } userHoldings[code] = { avgCost, shares }; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); pushLocalStateToCloud(false); renderPersonalHoldingDiagnosis(STOCK_DATABASE[code]); }
         function deleteHolding(code) { delete userHoldings[code]; localStorage.setItem('twstock_holdings_v2', JSON.stringify(userHoldings)); renderSidebarPortfolio(); renderModalHoldingsList(); pushLocalStateToCloud(false); if (code === currentCode) renderPersonalHoldingDiagnosis(STOCK_DATABASE[code]); }
-        function renderModalHoldingsList() { const c = document.getElementById('modalHoldingsList'), codes = Object.keys(userHoldings); if (codes.length === 0) { c.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">目前無任何持股紀錄</div>`; return; } c.innerHTML = codes.map(code => `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs"><div onclick="selectStock('${code}', true); closePortfolioModal();" class="cursor-pointer"><span class="font-bold text-white">${STOCK_DATABASE[code]?.name || code} (${code})</span><span class="text-slate-400 ml-2 num-font">均價 ${userHoldings[code].avgCost} · ${userHoldings[code].shares.toLocaleString()}股</span></div><button onclick="deleteHolding('${code}')" class="text-red-400 px-2 py-1">刪除</button></div>`).join(''); }
+        function renderModalHoldingsList() { const c = document.getElementById('modalHoldingsList'), codes = Object.keys(userHoldings); if (codes.length === 0) { c.innerHTML = `<div class="p-4 text-center text-xs text-slate-500">目前無任何持股紀錄</div>`; return; } c.innerHTML = codes.map(code => `<div class="px-3.5 py-2.5 flex items-center justify-between text-xs"><div onclick="selectStock('${code}', false); renderPersonalHoldingDiagnosis(STOCK_DATABASE['${code}']); closePortfolioModal();" class="cursor-pointer"><span class="font-bold text-white">${STOCK_DATABASE[code]?.name || code} (${code})</span><span class="text-slate-400 ml-2 num-font">均價 ${userHoldings[code].avgCost} · ${userHoldings[code].shares.toLocaleString()}股</span></div><button onclick="deleteHolding('${code}')" class="text-red-400 px-2 py-1">刪除</button></div>`).join(''); }
 
         function toggleAutoUpdate() { if (!isMarketOpenNow) { alert(`目前為休市時段（最新交易日：${latestTradeDateStr}），系統已鎖定最後收盤價。`); return; } isAutoUpdate = !isAutoUpdate; updateMarketStatusUI(isMarketOpenNow, latestTradeDateStr); }
 
