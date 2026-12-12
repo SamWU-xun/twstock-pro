@@ -53,6 +53,50 @@ def parse_roc_date(roc_str):
     return roc_str
 
 
+def calc_technical_indicators(bars):
+    """根據真實歷史日 K 線計算 9 日 KD 值與 14 日 RSI 指標"""
+    if not bars or len(bars) < 5:
+        return {"k": 50.0, "d": 50.0, "rsi": 50.0}
+
+    # 1. 計算 9 日 KD (RSV -> K -> D)
+    k_val = 50.0
+    d_val = 50.0
+    for i in range(len(bars)):
+        window = bars[max(0, i - 8) : i + 1]
+        low9 = min(b["low"] for b in window)
+        high9 = max(b["high"] for b in window)
+        close_p = bars[i]["close"]
+        if high9 > low9:
+            rsv = ((close_p - low9) / (high9 - low9)) * 100.0
+        else:
+            rsv = 50.0
+        k_val = (2.0 / 3.0) * k_val + (1.0 / 3.0) * rsv
+        d_val = (2.0 / 3.0) * d_val + (1.0 / 3.0) * k_val
+
+    # 2. 計算 14 日 RSI
+    closes = [b["close"] for b in bars]
+    slice_c = closes[-15:]
+    gains = 0.0
+    losses = 0.0
+    for i in range(1, len(slice_c)):
+        diff = slice_c[i] - slice_c[i - 1]
+        if diff >= 0:
+            gains += diff
+        else:
+            losses -= diff
+    if losses == 0:
+        rsi_val = 100.0 if gains > 0 else 50.0
+    else:
+        rs = (gains / (len(slice_c) - 1)) / (losses / (len(slice_c) - 1))
+        rsi_val = 100.0 - (100.0 / (1.0 + rs))
+
+    return {
+        "k": round(k_val, 1),
+        "d": round(d_val, 1),
+        "rsi": round(rsi_val, 1),
+    }
+
+
 def load_all_tw_securities():
     """啟動時平行載入全台上市櫃名錄、真實公司簡介與歷年股利資料"""
     print("[初始化] 正在平行同步全台上市櫃名錄、基本資料與股利資料庫...")
@@ -197,7 +241,7 @@ def get_real_intraday_yahoo(code):
 
 
 def get_mis_quotes(codes):
-    """批次向證交所 MIS 查詢即時報價與五檔（具備 4 秒全域共享快取，多人同時看盤只發一次請求）"""
+    """批次向證交所 MIS 查詢即時報價與五檔（具備 4 秒全域共享快取）"""
     if not codes:
         return {}
 
@@ -644,20 +688,22 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             kline = f_kline.result()
             val = f_val.result()
             intra = f_intra.result()
+        tech = calc_technical_indicators(kline)
         with CACHE_LOCK:
             fund = dict(FUNDAMENTAL_CACHE.get(code, {}))
         self.send_json({
             "status": "ok",
             "code": code,
             "kline": kline,
+            "technical": tech,
             "valuation": val,
             "fundamental": fund,
             "intraday": intra,
         })
 
     def handle_top5_scan(self, codes):
-        """使用全域快取 + 多執行緒加速抓取所有掃描標的近30~65日高低點與估值"""
-        target_codes = sorted(codes[:16])
+        """使用全域快取 + 多執行緒抓取近30~65日高低點、KD/RSI 指標與估值"""
+        target_codes = sorted(codes[:20])
         cache_key = ",".join(target_codes)
         now_ts = time.time()
 
@@ -669,6 +715,7 @@ class TWStockHandler(SimpleHTTPRequestHandler):
         def fetch_one(c):
             kline = get_real_kline(c)
             val = get_real_valuation(c)
+            tech = calc_technical_indicators(kline)
             with CACHE_LOCK:
                 fund = dict(FUNDAMENTAL_CACHE.get(c, {}))
             item = {}
@@ -676,6 +723,7 @@ class TWStockHandler(SimpleHTTPRequestHandler):
                 recent30 = kline[-30:]
                 item["min30"] = min(b["low"] for b in recent30)
                 item["max30"] = max(b["high"] for b in recent30)
+            item.update(tech)
             if val:
                 item.update(val)
             if fund:
@@ -707,7 +755,7 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), TWStockHandler)
     print(f"=======================================================")
     print(f"  台股智投 Pro 雲端多人版伺服器已啟動 (0.0.0.0:{PORT})")
-    print(f"  支援多執行緒防鎖 IP 快取與手機 PWA 主畫面模式")
+    print(f"  支援多策略 KD/RSI 買點雷達、到價推播與手機觸控介面")
     print(f"=======================================================")
     try:
         server.serve_forever()
