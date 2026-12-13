@@ -147,23 +147,58 @@ def load_all_tw_securities():
         except Exception as e:
             print(f"[警告] 上櫃名錄載入略過: {e}")
 
+    INDUSTRY_CODE_MAP = {
+        "01": "水泥工業", "02": "食品工業", "03": "塑膠工業", "04": "紡織纖維",
+        "05": "電機機械", "06": "電器電纜", "08": "玻璃陶瓷", "09": "造紙工業",
+        "10": "鋼鐵工業", "11": "橡膠工業", "12": "汽車工業", "14": "建材營造",
+        "15": "航運業", "16": "觀光餐旅", "17": "金融保險", "18": "貿易百貨",
+        "20": "其他業", "21": "化學工業", "22": "生技醫療", "23": "油電燃氣",
+        "24": "半導體業", "25": "電腦及週邊設備", "26": "光電業", "27": "通信網路業",
+        "28": "電子零組件", "29": "電子通路業", "30": "資訊服務業", "31": "其他電子業",
+        "32": "文化創意業", "33": "農業科技業", "34": "電子商務", "35": "綠能環保",
+        "36": "數位雲端", "37": "運動休閒", "38": "居家生活", "80": "管理股票"
+    }
+
+    def parse_company_rows(data, default_market="上市"):
+        with CACHE_LOCK:
+            for item in data:
+                code = str(item.get("公司代號") or item.get("SecuritiesCompanyCode") or "").strip()
+                if not code:
+                    continue
+                raw_ind = str(item.get("產業別") or item.get("IndustryCode") or "").strip()
+                ind = INDUSTRY_CODE_MAP.get(raw_ind.zfill(2), raw_ind) or f"{default_market}企業"
+                biz = str(
+                    item.get("主要經營業務")
+                    or item.get("經營業務")
+                    or item.get("營業項目")
+                    or item.get("MainBusiness")
+                    or ""
+                ).strip()
+                chairman = str(item.get("董事長") or item.get("Chairman") or "").strip()
+                if code not in FUNDAMENTAL_CACHE:
+                    FUNDAMENTAL_CACHE[code] = {}
+                FUNDAMENTAL_CACHE[code]["industry"] = ind
+                FUNDAMENTAL_CACHE[code]["chairman"] = chairman
+                FUNDAMENTAL_CACHE[code]["business"] = biz[:120] if biz else "詳見公開資訊觀測站公司年報"
+                FUNDAMENTAL_CACHE[code]["companyDesc"] = (
+                    f"產業：{ind}"
+                    + (f"｜董事長：{chairman}" if chairman else "")
+                    + (f"｜業務：{biz[:90]}" if biz else "")
+                )
+
     def load_tse_company_info():
         try:
             data = fetch_json("https://openapi.twse.com.tw/v1/opendata/t187ap03_L", timeout=10)
-            with CACHE_LOCK:
-                for item in data:
-                    code = str(item.get("公司代號", "")).strip()
-                    if not code:
-                        continue
-                    ind = str(item.get("產業別", "")).strip()
-                    biz = str(item.get("主要經營業務", "")).strip()
-                    chairman = str(item.get("董事長", "")).strip()
-                    if code not in FUNDAMENTAL_CACHE:
-                        FUNDAMENTAL_CACHE[code] = {}
-                    FUNDAMENTAL_CACHE[code]["industry"] = ind
-                    FUNDAMENTAL_CACHE[code]["companyDesc"] = f"產業別：{ind}｜董事長：{chairman}｜主要業務：{biz[:110]}"
+            parse_company_rows(data, "上市")
         except Exception as e:
             print(f"[警告] 上市基本資料載入略過: {e}")
+
+    def load_otc_company_info():
+        try:
+            data = fetch_json("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap03_O", timeout=10)
+            parse_company_rows(data, "上櫃")
+        except Exception as e:
+            print(f"[警告] 上櫃基本資料載入略過: {e}")
 
     def load_tse_dividends():
         try:
@@ -188,11 +223,36 @@ def load_all_tw_securities():
         except Exception as e:
             print(f"[警告] 上市股利資料載入略過: {e}")
 
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    def load_otc_dividends():
+        try:
+            data = fetch_json("https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap45_O", timeout=10)
+            div_map = {}
+            for item in data:
+                code = str(item.get("公司代號", "")).strip()
+                if not code:
+                    continue
+                try:
+                    cash_div = float(item.get("股東配發-盈餘分配之現金股利(元/股)", 0) or 0)
+                    cap_div = float(item.get("股東配發-法定盈餘公積、資本公積發放之現金(元/股)", 0) or 0)
+                    total_cash = round(cash_div + cap_div, 2)
+                    div_map[code] = div_map.get(code, 0.0) + total_cash
+                except Exception:
+                    pass
+            with CACHE_LOCK:
+                for code, total_div in div_map.items():
+                    if code not in FUNDAMENTAL_CACHE:
+                        FUNDAMENTAL_CACHE[code] = {}
+                    FUNDAMENTAL_CACHE[code]["annualDiv"] = round(total_div, 2)
+        except Exception as e:
+            print(f"[警告] 上櫃股利資料載入略過: {e}")
+
+    with ThreadPoolExecutor(max_workers=6) as ex:
         ex.submit(load_tse_list)
         ex.submit(load_otc_list)
         ex.submit(load_tse_company_info)
+        ex.submit(load_otc_company_info)
         ex.submit(load_tse_dividends)
+        ex.submit(load_otc_dividends)
 
     print(f"[完成] 已載入全台 {len(ALL_SECURITIES)} 檔標的與 {len(FUNDAMENTAL_CACHE)} 檔真實基本面/股利資料！")
 
@@ -353,6 +413,8 @@ def get_mis_quotes(codes):
                         "rawDate": raw_d,
                         "tradeDate": trade_date,
                         "industry": fund_extra.get("industry", ""),
+                        "chairman": fund_extra.get("chairman", ""),
+                        "business": fund_extra.get("business", ""),
                         "companyDesc": fund_extra.get("companyDesc", ""),
                         "annualDiv": fund_extra.get("annualDiv", None),
                     }

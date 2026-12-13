@@ -82,7 +82,7 @@
         }
 
         .safe-top-header {
-            padding-top: max(0.85rem, calc(env(safe-area-inset-top) + 0.65rem));
+            padding-top: max(1.15rem, calc(env(safe-area-inset-top) + 0.9rem));
         }
 
         @media (min-width: 1024px) {
@@ -203,36 +203,36 @@
             </div>
 
             <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5">
-                <div onclick="selectStock('TSE', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2.5 py-1.5 cursor-pointer transition">
+                <div onclick="selectStock('TSE', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2 py-1.5 cursor-pointer transition min-w-0">
                     <div class="text-[10px] text-slate-400 flex items-center justify-between">
                         <span>加權指數</span>
                         <span class="hidden sm:inline text-[9px] text-slate-500 font-mono">TWSE</span>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mt-0.5">
-                        <span id="idxTsePrice" class="num-font font-extrabold text-xs sm:text-sm text-white truncate">--</span>
-                        <span id="idxTseDiff" class="num-font text-[10px] sm:text-xs text-slate-400 truncate">--</span>
+                        <span id="idxTsePrice" class="num-font font-extrabold text-xs sm:text-sm text-white">--</span>
+                        <span id="idxTseDiff" class="num-font text-[9.5px] sm:text-xs tracking-tighter text-slate-400 whitespace-nowrap">--</span>
                     </div>
                 </div>
 
-                <div onclick="selectStock('OTC', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2.5 py-1.5 cursor-pointer transition">
+                <div onclick="selectStock('OTC', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2 py-1.5 cursor-pointer transition min-w-0">
                     <div class="text-[10px] text-slate-400 flex items-center justify-between">
                         <span>櫃買指數</span>
                         <span class="hidden sm:inline text-[9px] text-slate-500 font-mono">TPEx</span>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mt-0.5">
-                        <span id="idxOtcPrice" class="num-font font-extrabold text-xs sm:text-sm text-white truncate">--</span>
-                        <span id="idxOtcDiff" class="num-font text-[10px] sm:text-xs text-slate-400 truncate">--</span>
+                        <span id="idxOtcPrice" class="num-font font-extrabold text-xs sm:text-sm text-white">--</span>
+                        <span id="idxOtcDiff" class="num-font text-[9.5px] sm:text-xs tracking-tighter text-slate-400 whitespace-nowrap">--</span>
                     </div>
                 </div>
 
-                <div onclick="selectStock('TXF', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2.5 py-1.5 cursor-pointer transition">
+                <div onclick="selectStock('TXF', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2 py-1.5 cursor-pointer transition min-w-0">
                     <div class="text-[10px] text-slate-400 flex items-center justify-between">
                         <span>台指近全</span>
                         <span id="idxTxfBadge" class="px-1 rounded bg-purple-500/20 text-purple-300 text-[9px]">期貨</span>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mt-0.5">
-                        <span id="idxTxfPrice" class="num-font font-extrabold text-xs sm:text-sm text-white truncate">--</span>
-                        <span id="idxTxfDiff" class="num-font text-[10px] sm:text-xs text-slate-400 truncate">--</span>
+                        <span id="idxTxfPrice" class="num-font font-extrabold text-xs sm:text-sm text-white">--</span>
+                        <span id="idxTxfDiff" class="num-font text-[9.5px] sm:text-xs tracking-tighter text-slate-400 whitespace-nowrap">--</span>
                     </div>
                 </div>
             </div>
@@ -323,7 +323,11 @@
                             <span id="termStockCode" class="num-font text-xs px-2 py-0.5 rounded-md bg-cardDark text-amber-400 font-bold border border-borderDark">2330</span>
                             <span id="termSignalBadge" class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">🟢 評估中</span>
                         </div>
-                        <p id="termStockSector" class="text-xs text-slate-400 mt-1">載入基本面與產業資料中...</p>
+                        <div id="termCompanyMeta" class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
+                            <span id="metaIndustry" class="px-2 py-0.5 rounded-md bg-cardDark border border-borderDark text-slate-300 whitespace-nowrap">產業：載入中</span>
+                            <span id="metaChairman" class="px-2 py-0.5 rounded-md bg-cardDark border border-borderDark text-amber-300 whitespace-nowrap">董事長：--</span>
+                        </div>
+                        <p id="termStockSector" class="text-xs text-slate-400 mt-1.5 leading-relaxed">載入主要經營業務中...</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button onclick="openHoldingEditorModal(currentStockCode)" class="min-h-[36px] px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 transition shadow">
@@ -367,7 +371,7 @@
                             <p class="text-[10px] text-slate-400">技術超賣(35%) + 支撐距離(25%) + 殖利率體質(25%) + 量能籌碼(15%)</p>
                         </div>
                     </div>
-                    <div onclick="openScoreRuleModal()" class="text-right cursor-pointer">
+                    <div onclick="openScoreRuleModal()" class="text-right cursor-pointer shrink-0 whitespace-nowrap pl-2">
                         <div class="text-[10px] text-slate-400 underline">買進綜合評分</div>
                         <div id="aiScoreBadge" class="num-font text-base sm:text-lg font-black text-amber-400">-- 分</div>
                     </div>
@@ -1051,8 +1055,8 @@
             const isDayOpen = (now.getDay() >= 1 && now.getDay() <= 5 && hour >= 9 && hour < 14);
             document.getElementById('marketDot').className = `w-2 h-2 rounded-full shrink-0 ${isDayOpen ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
             document.getElementById('marketStatusLabel').textContent = isDayOpen
-                ? `證交所即時報價中 (${mkt.tradeDate})`
-                : `最新收盤資料 (${mkt.tradeDate}) · AI 策略已更新`;
+                ? `盤中即時 (${mkt.tradeDate})`
+                : `已同步 ${mkt.tradeDate} 收盤`;
 
             const map = [
                 { obj: mkt.tse, pId: 'idxTsePrice', dId: 'idxTseDiff' },
@@ -1065,9 +1069,11 @@
                 const dEl = document.getElementById(dId);
                 const cls = getColorClass(obj.diff);
                 pEl.textContent = fmtPrice(obj.price);
-                pEl.className = `num-font font-extrabold text-xs sm:text-sm truncate ${cls}`;
-                dEl.textContent = formatDiffText(obj.diff, obj.pct);
-                dEl.className = `num-font text-[10px] sm:text-xs truncate ${cls}`;
+                pEl.className = `num-font font-extrabold text-xs sm:text-sm ${cls}`;
+                const arrow = obj.diff > 0 ? '▲' : (obj.diff < 0 ? '▼' : '▬');
+                const sign = obj.diff > 0 ? '+' : '';
+                dEl.textContent = `${arrow}${sign}${fmtPrice(obj.diff)}(${sign}${Number(obj.pct).toFixed(2)}%)`;
+                dEl.className = `num-font text-[9.5px] sm:text-xs tracking-tighter whitespace-nowrap ${cls}`;
             });
             if (mkt.txf && mkt.txf.session) {
                 document.getElementById('idxTxfBadge').textContent = mkt.txf.session;
@@ -1254,7 +1260,19 @@
             const badgeEl = document.getElementById('termSignalBadge');
             badgeEl.textContent = sig.signalLabel;
             badgeEl.className = `text-[11px] px-2 py-0.5 rounded-md border font-bold ${sig.signalBadgeClass}`;
-            document.getElementById('termStockSector').textContent = fund.companyDesc || q.companyDesc || q.industry || '台灣上市櫃即時報價標的';
+            const indText = fund.industry || q.industry || (isETF(currentStockCode) ? '指數型基金 ETF' : '台灣上市櫃');
+            const chairText = fund.chairman || q.chairman || '';
+            const bizText = fund.business || q.business || q.companyDesc || '台灣證券交易所 / 櫃買中心掛牌標的';
+
+            document.getElementById('metaIndustry').textContent = `產業：${indText}`;
+            const chairEl = document.getElementById('metaChairman');
+            if (chairText) {
+                chairEl.textContent = `董事長：${chairText}`;
+                chairEl.classList.remove('hidden');
+            } else {
+                chairEl.classList.add('hidden');
+            }
+            document.getElementById('termStockSector').textContent = `主要業務：${bizText}`;
             document.getElementById('termQuoteSource').textContent = q.tradeDate ? `證交所報價 (${q.tradeDate})` : 'TWSE / TPEx 即時連線';
 
             const priceEl = document.getElementById('termPrice');
