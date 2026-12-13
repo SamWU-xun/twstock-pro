@@ -692,11 +692,25 @@
                 <button onclick="closeModal('accountModal')" class="p-1.5 rounded-lg bg-cardDark text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div id="accountLoggedOutView" class="space-y-3">
-                <p class="text-xs text-slate-400 leading-relaxed">輸入 Email 登入後，你的持股部位、損益平衡價設定與自選股將自動備份並同步至手機與電腦。</p>
+                <p class="text-xs text-slate-400 leading-relaxed">使用 Google 帳號一鍵登入或 Email 登入後，你的持股部位、損益平衡價設定與自選股將自動備份並同步至手機與電腦。</p>
+                <button onclick="handleGoogleSignIn()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-2 shadow transition">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+                        <path fill="#34A853" d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.615 24 12.255 24z"/>
+                        <path fill="#FBBC05" d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"/>
+                        <path fill="#EA4335" d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.64 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+                    </svg>
+                    <span>使用 Google 帳號一鍵登入</span>
+                </button>
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-borderDark"></div>
+                    <span class="flex-shrink mx-2 text-[10px] text-slate-500">或使用 Email 登入</span>
+                    <div class="flex-grow border-t border-borderDark"></div>
+                </div>
                 <input type="email" id="authEmailInput" placeholder="請輸入您的 Email 信箱" class="w-full bg-cardDark border border-borderDark rounded-xl px-3 py-2 text-white">
                 <input type="password" id="authPassInput" placeholder="請輸入密碼 (至少 6 碼)" class="w-full bg-cardDark border border-borderDark rounded-xl px-3 py-2 text-white">
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="handleSupabaseAuth('signin')" class="py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs">登入帳號</button>
+                    <button onclick="handleSupabaseAuth('signin')" class="py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs">Email 登入</button>
                     <button onclick="handleSupabaseAuth('signup')" class="py-2.5 rounded-xl bg-cardDark hover:bg-slate-800 border border-borderDark text-slate-200 font-bold text-xs">註冊新帳號</button>
                 </div>
             </div>
@@ -1349,6 +1363,28 @@
             if (ctx) {
                 if (intradayChartInstance) intradayChartInstance.destroy();
                 const lineColor = cur >= base ? '#f43f5e' : '#10b981';
+                const intradayCrosshairPlugin = {
+                    id: 'intradayCrosshair',
+                    afterDatasetsDraw(chart) {
+                        const { ctx: c, tooltip, chartArea: { top, bottom, left, right } } = chart;
+                        if (tooltip && tooltip._active && tooltip._active.length) {
+                            const activePoint = tooltip._active[0];
+                            const x = activePoint.element.x;
+                            const y = activePoint.element.y;
+                            c.save();
+                            c.beginPath();
+                            c.setLineDash([4, 4]);
+                            c.lineWidth = 1.2;
+                            c.strokeStyle = '#fbbf24';
+                            c.moveTo(x, top);
+                            c.lineTo(x, bottom);
+                            c.moveTo(left, y);
+                            c.lineTo(right, y);
+                            c.stroke();
+                            c.restore();
+                        }
+                    }
+                };
                 intradayChartInstance = new Chart(ctx, {
                     type: 'line',
                     data: {
@@ -1360,13 +1396,16 @@
                             borderWidth: 2,
                             fill: true,
                             pointRadius: 0,
+                            pointHoverRadius: 4,
+                            pointHoverBackgroundColor: '#fbbf24',
                             tension: 0.2
                         }]
                     },
+                    plugins: [intradayCrosshairPlugin],
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
-                        plugins: { legend: { display: false } },
+                        plugins: { legend: { display: false }, tooltip: { enabled: true, mode: 'index', intersect: false } },
                         interaction: { mode: 'index', intersect: false },
                         onHover: (e, elements) => {
                             if (elements && elements.length > 0) {
@@ -1430,16 +1469,19 @@
             selectStock(currentStockCode, false);
         }
 
-        function renderKlineCanvas(klines, sig) {
+        let currentKlineState = { data: [], sig: null, hoverIdx: -1 };
+
+        function drawKlineWithCrosshair(hoverIdx = -1) {
             const canvas = document.getElementById('klineCanvas');
-            if (!canvas || !klines || klines.length === 0) return;
-            const data = klines.slice(-klinePeriod);
-            const last = data[data.length - 1];
-            document.getElementById('hkDate').textContent = last.date;
-            document.getElementById('hkOpen').textContent = fmtPrice(last.open);
-            document.getElementById('hkHigh').textContent = fmtPrice(last.high);
-            document.getElementById('hkLow').textContent = fmtPrice(last.low);
-            document.getElementById('hkClose').textContent = fmtPrice(last.close);
+            const { data, sig } = currentKlineState;
+            if (!canvas || !data || data.length === 0 || !sig) return;
+
+            const activeBar = (hoverIdx >= 0 && hoverIdx < data.length) ? data[hoverIdx] : data[data.length - 1];
+            document.getElementById('hkDate').textContent = activeBar.date;
+            document.getElementById('hkOpen').textContent = fmtPrice(activeBar.open);
+            document.getElementById('hkHigh').textContent = fmtPrice(activeBar.high);
+            document.getElementById('hkLow').textContent = fmtPrice(activeBar.low);
+            document.getElementById('hkClose').textContent = fmtPrice(activeBar.close);
             document.getElementById('hkKD').textContent = `${sig.kVal}/${sig.dVal}`;
 
             const dpr = window.devicePixelRatio || 1;
@@ -1504,6 +1546,64 @@
                 const bodyH = Math.max(1.5, botY - topY);
                 ctx.fillRect(x - candleW / 2, topY, candleW, bodyH);
             });
+
+            // 繪製垂直查價線與水平收盤定位線
+            if (hoverIdx >= 0 && hoverIdx < data.length) {
+                const hx = padL + hoverIdx * stepW + stepW / 2;
+                const hy = toY(activeBar.close);
+                ctx.save();
+                ctx.strokeStyle = '#fbbf24';
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([4, 4]);
+                ctx.beginPath();
+                ctx.moveTo(hx, padT);
+                ctx.lineTo(hx, height - padB);
+                ctx.moveTo(padL, hy);
+                ctx.lineTo(width - padR, hy);
+                ctx.stroke();
+                ctx.restore();
+
+                // 底部日期標籤
+                ctx.fillStyle = '#fbbf24';
+                ctx.fillRect(hx - 20, height - padB + 2, 40, 16);
+                ctx.fillStyle = '#090c10';
+                ctx.font = 'bold 10px JetBrains Mono';
+                ctx.textAlign = 'center';
+                ctx.fillText(activeBar.date, hx, height - padB + 13);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function bindKlinePointerEvents() {
+            const canvas = document.getElementById('klineCanvas');
+            if (!canvas || canvas.dataset.bound === '1') return;
+            canvas.dataset.bound = '1';
+
+            const handleMove = (clientX) => {
+                const { data } = currentKlineState;
+                if (!data || data.length === 0) return;
+                const rect = canvas.getBoundingClientRect();
+                const padL = 8, padR = 46;
+                const chartW = rect.width - padL - padR;
+                const relX = clientX - rect.left - padL;
+                const idx = Math.max(0, Math.min(data.length - 1, Math.floor((relX / chartW) * data.length)));
+                drawKlineWithCrosshair(idx);
+            };
+
+            canvas.addEventListener('mousemove', e => handleMove(e.clientX));
+            canvas.addEventListener('touchmove', e => {
+                if (e.touches && e.touches.length > 0) handleMove(e.touches[0].clientX);
+            }, { passive: true });
+            canvas.addEventListener('mouseleave', () => drawKlineWithCrosshair(-1));
+            canvas.addEventListener('touchend', () => drawKlineWithCrosshair(-1));
+        }
+
+        function renderKlineCanvas(klines, sig) {
+            const canvas = document.getElementById('klineCanvas');
+            if (!canvas || !klines || klines.length === 0) return;
+            currentKlineState = { data: klines.slice(-klinePeriod), sig, hoverIdx: -1 };
+            bindKlinePointerEvents();
+            drawKlineWithCrosshair(-1);
         }
 
         // ==================== 13. 領息與二代健保試算器 ====================
@@ -1887,6 +1987,35 @@
         let supabaseClient = null;
         let currentUser = null;
 
+        async function loadCloudDataFromSupabase() {
+            if (!supabaseClient || !currentUser) return;
+            try {
+                const { data, error } = await supabaseClient
+                    .from('user_portfolios')
+                    .select('*')
+                    .eq('user_id', currentUser.id)
+                    .single();
+                if (!error && data) {
+                    if (Array.isArray(data.watchlist) && data.watchlist.length > 0) {
+                        watchlist = data.watchlist;
+                        localStorage.setItem('tw_watchlist', JSON.stringify(watchlist));
+                    }
+                    if (Array.isArray(data.holdings)) {
+                        holdings = data.holdings;
+                        localStorage.setItem('tw_holdings_v2', JSON.stringify(holdings));
+                    }
+                    if (Array.isArray(data.alerts)) {
+                        priceAlerts = data.alerts;
+                        localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
+                    }
+                    updateAlertBadge();
+                    await renderRadarList();
+                    await renderWatchlist();
+                    await renderPortfolio();
+                }
+            } catch (e) {}
+        }
+
         async function initSupabase() {
             try {
                 const res = await fetch('/api/config');
@@ -1894,14 +2023,38 @@
                     const cfg = await res.json();
                     if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
                         supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+                        supabaseClient.auth.onAuthStateChange(async (event, session) => {
+                            currentUser = session?.user || null;
+                            updateAccountUI();
+                            if (event === 'SIGNED_IN' && currentUser) {
+                                await loadCloudDataFromSupabase();
+                            }
+                        });
                         const { data } = await supabaseClient.auth.getUser();
                         if (data && data.user) {
                             currentUser = data.user;
                             updateAccountUI();
+                            await loadCloudDataFromSupabase();
                         }
                     }
                 }
             } catch (e) {}
+        }
+
+        async function handleGoogleSignIn() {
+            if (!supabaseClient) {
+                alert('目前伺服器尚未設定 SUPABASE_URL 與 SUPABASE_ANON_KEY 環境變數，無法啟動 Google 登入。');
+                return;
+            }
+            const { error } = await supabaseClient.auth.signInWithOAuth({
+                provider: 'google',
+                options: {
+                    redirectTo: window.location.origin + window.location.pathname
+                }
+            });
+            if (error) {
+                alert('Google 登入失敗：' + error.message);
+            }
         }
 
         function openAccountModal() {
