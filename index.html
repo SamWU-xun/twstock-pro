@@ -187,9 +187,9 @@
                 </div>
 
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <button onclick="openAccountModal()" id="topAccountBtn" class="min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition">
-                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-                        <span id="topAccountLabel">登入同步</span>
+                    <button onclick="openAccountModal()" id="topAccountBtn" class="min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-bold flex items-center gap-1.5 transition max-w-[120px]">
+                        <i data-lucide="user-check" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span id="topAccountLabel" class="truncate">登入帳號</span>
                     </button>
                     <button onclick="openAlertCenterModal()" class="min-h-[34px] px-2.5 sm:px-3 py-1 rounded-xl bg-cardDark hover:bg-slate-800 border border-borderDark text-xs font-medium flex items-center gap-1.5 transition relative">
                         <i data-lucide="bell" class="w-3.5 h-3.5 text-amber-400"></i>
@@ -684,20 +684,20 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 彈窗 4：雲端帳號同步（Supabase，未登入或登出後自動彈出）                    -->
+    <!-- 彈窗 4：App 專屬帳號 ID 與密碼登入（未登入或登出後自動彈出）                -->
     <!-- ========================================================================= -->
     <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-panelDark border border-borderDark w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-borderDark pb-3">
                 <h3 class="font-black text-base text-white flex items-center gap-2">
-                    <i data-lucide="cloud" class="w-4 h-4 text-indigo-400"></i>
-                    <span>登入台股智投 · 跨裝置自動儲存</span>
+                    <i data-lucide="shield-check" class="w-4 h-4 text-indigo-400"></i>
+                    <span>台股智投專屬帳號 · 自動儲存同步</span>
                 </h3>
                 <button onclick="closeModal('accountModal')" class="p-1.5 rounded-lg bg-cardDark text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div id="accountLoggedOutView" class="space-y-3">
                 <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200 leading-relaxed">
-                    您目前尚未登入帳號。登入後，您新增的自選股、持股損益平衡價、券商折數與到價提醒皆會<strong>自動即時儲存</strong>至雲端。
+                    輸入您的 <strong>App 專屬帳號名稱 ID</strong> 與密碼登入（首次使用請點「建立新帳號」）。登入後，所有自選股、持股部位、券商折數與到價提醒皆會<strong>自動即時儲存</strong>。
                 </div>
                 <button onclick="handleGoogleSignIn()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-2 shadow transition">
                     <svg class="w-4 h-4" viewBox="0 0 24 24">
@@ -710,25 +710,34 @@
                 </button>
                 <div class="relative flex py-1 items-center">
                     <div class="flex-grow border-t border-borderDark"></div>
-                    <span class="flex-shrink mx-2 text-[10px] text-slate-500">或使用 Email 登入</span>
+                    <span class="flex-shrink mx-2 text-[10px] text-slate-500">或使用 App 專屬帳號 ID 登入</span>
                     <div class="flex-grow border-t border-borderDark"></div>
                 </div>
-                <input type="email" id="authEmailInput" placeholder="請輸入您的 Email 信箱" class="w-full bg-cardDark border border-borderDark rounded-xl px-3 py-2 text-white">
-                <input type="password" id="authPassInput" placeholder="請輸入密碼 (至少 6 碼)" class="w-full bg-cardDark border border-borderDark rounded-xl px-3 py-2 text-white">
-                <div class="grid grid-cols-2 gap-2">
-                    <button onclick="handleSupabaseAuth('signin')" class="py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs">Email 登入</button>
-                    <button onclick="handleSupabaseAuth('signup')" class="py-2.5 rounded-xl bg-cardDark hover:bg-slate-800 border border-borderDark text-slate-200 font-bold text-xs">註冊新帳號</button>
+                <div class="space-y-2">
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">帳號名稱 ID</label>
+                        <input type="text" id="authAccountIdInput" autocomplete="username" placeholder="輸入專屬帳號 ID (如 alex888 或 王小明)" class="w-full bg-cardDark border border-borderDark focus:border-indigo-400 rounded-xl px-3 py-2 text-white outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-slate-400 mb-1">登入密碼</label>
+                        <input type="password" id="authPassInput" autocomplete="current-password" placeholder="請輸入密碼 (至少 6 碼)" class="w-full bg-cardDark border border-borderDark focus:border-indigo-400 rounded-xl px-3 py-2 text-white outline-none">
+                    </div>
                 </div>
-                <button onclick="closeModal('accountModal')" class="w-full py-2 text-[11px] text-slate-400 hover:text-slate-200">暫不登入，先以訪客模式瀏覽</button>
+                <div id="authErrorMsg" class="hidden text-[11px] text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-lg px-2.5 py-1.5"></div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button onclick="handleAppIdAuth('signin')" class="py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs shadow">帳號 ID 登入</button>
+                    <button onclick="handleAppIdAuth('signup')" class="py-2.5 rounded-xl bg-cardDark hover:bg-slate-800 border border-borderDark text-slate-200 font-bold text-xs">建立新帳號</button>
+                </div>
+                <button onclick="closeModal('accountModal')" class="w-full py-1.5 text-[11px] text-slate-400 hover:text-slate-200">暫不登入，先以訪客模式瀏覽</button>
             </div>
             <div id="accountLoggedInView" class="hidden space-y-3">
                 <div class="bg-cardDark p-3 rounded-xl border border-borderDark text-xs space-y-1">
-                    <div class="text-slate-400">目前已登入同步帳號：</div>
-                    <div id="loggedUserEmail" class="font-mono font-bold text-indigo-300">--</div>
-                    <div id="cloudSyncStatusText" class="text-[11px] text-emerald-400 pt-1">● 所有變更已自動儲存至雲端</div>
+                    <div class="text-slate-400">目前已登入專屬帳號 ID：</div>
+                    <div id="loggedUserDisplayId" class="font-mono font-bold text-base text-indigo-300">--</div>
+                    <div id="cloudSyncStatusText" class="text-[11px] text-emerald-400 pt-1">● 所有資料變更已自動儲存</div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="syncCloudDataNow(true)" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs">立即強制同步</button>
+                    <button onclick="syncCloudDataNow(true)" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs">立即強制儲存</button>
                     <button onclick="handleSupabaseSignOut()" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-xs">登出帳號</button>
                 </div>
             </div>
@@ -776,8 +785,32 @@
         let marketSnapshot = null;
         let intradayChartInstance = null;
 
-        // ==================== 2. 統一儲存與雲端自動同步中樞 ====================
+        // ==================== 2. 統一儲存與雲端/本機多帳號自動同步中樞 ====================
         let cloudSaveTimer = null;
+
+        function saveLocalAccountSnapshot(accountId) {
+            if (!accountId) return;
+            const key = `tw_app_account_db_${accountId.toLowerCase()}`;
+            const raw = localStorage.getItem(key);
+            const existing = raw ? JSON.parse(raw) : {};
+            localStorage.setItem(key, JSON.stringify({
+                ...existing,
+                accountId,
+                watchlist,
+                holdings,
+                alerts: priceAlerts,
+                brokerDiscount,
+                lastCode: currentStockCode,
+                updatedAt: new Date().toISOString()
+            }));
+        }
+
+        function loadLocalAccountSnapshot(accountId) {
+            if (!accountId) return null;
+            const key = `tw_app_account_db_${accountId.toLowerCase()}`;
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : null;
+        }
 
         function persistAllUserState(immediate = false) {
             localStorage.setItem('tw_last_code', currentStockCode);
@@ -786,8 +819,18 @@
             localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
             localStorage.setItem('tw_broker_discount', String(brokerDiscount));
 
-            if (!supabaseClient || !currentUser) return;
             const statusEl = document.getElementById('cloudSyncStatusText');
+            const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+
+            // 若有登入本機專屬帳號 ID，立即儲存至該帳號獨立資料庫
+            if (currentUser && currentUser.accountId) {
+                saveLocalAccountSnapshot(currentUser.accountId);
+                if (statusEl && (!supabaseClient || currentUser.isLocalOnly)) {
+                    statusEl.textContent = `● 帳號 [${currentUser.accountId}] 資料已自動儲存 (${nowStr})`;
+                }
+            }
+
+            if (!supabaseClient || !currentUser || currentUser.isLocalOnly) return;
             if (statusEl) statusEl.textContent = '⏳ 正在自動儲存變更至雲端...';
 
             clearTimeout(cloudSaveTimer);
@@ -803,13 +846,13 @@
                         updated_at: new Date().toISOString()
                     });
                     if (!error) {
-                        const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
-                        if (statusEl) statusEl.textContent = `● 已自動儲存 (${nowStr})`;
+                        const t = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                        if (statusEl) statusEl.textContent = `● 雲端與帳號資料已自動儲存 (${t})`;
                     } else if (statusEl) {
-                        statusEl.textContent = '⚠️ 雲端儲存重試中，本機已備份';
+                        statusEl.textContent = '● 本機帳號已自動儲存（雲端待連線）';
                     }
                 } catch (e) {
-                    if (statusEl) statusEl.textContent = '⚠️ 網路不穩，本機已安全備份';
+                    if (statusEl) statusEl.textContent = '● 本機帳號已自動儲存（離線模式）';
                 }
             };
 
@@ -1324,7 +1367,6 @@
                 chairEl.classList.add('hidden');
             }
 
-            // 公開資訊觀測站公司年報連結（指數代碼隱藏，個股與ETF顯示）
             const reportLinkEl = document.getElementById('metaAnnualReportLink');
             if (reportLinkEl) {
                 if (isIndexCode) {
@@ -2064,12 +2106,79 @@
             document.getElementById(id).classList.add('hidden');
         }
 
-        // ==================== 18. Supabase 雲端同步（未登入或登出自動彈出登入視窗） ====================
+        // ==================== 18. App 專屬帳號 ID 與雲端/本機雙軌同步 ====================
         let supabaseClient = null;
         let currentUser = null;
 
+        // 將任意帳號名稱 ID 轉為合法一致的內部認證識別碼，支援中文與英數字
+        function accountIdToInternalEmail(accountId) {
+            const clean = String(accountId).trim();
+            if (clean.includes('@')) return clean.toLowerCase();
+            const hex = Array.from(new TextEncoder().encode(clean.toLowerCase()))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+            return `uid_${hex}@twstock.app`;
+        }
+
+        function extractAccountIdFromUser(user) {
+            if (!user) return '';
+            if (user.accountId) return user.accountId;
+            if (user.user_metadata && user.user_metadata.account_id) return user.user_metadata.account_id;
+            if (user.email) {
+                if (user.email.startsWith('uid_') && user.email.endsWith('@twstock.app')) {
+                    try {
+                        const hex = user.email.slice(4, -12);
+                        const bytes = new Uint8Array(hex.match(/.{1,2}/g).map(h => parseInt(h, 16)));
+                        return new TextDecoder().decode(bytes);
+                    } catch (e) {}
+                }
+                return user.email.split('@')[0];
+            }
+            return '已登入用戶';
+        }
+
+        async function applyLoadedUserState(data) {
+            if (!data) return;
+            if (Array.isArray(data.watchlist)) {
+                watchlist = data.watchlist;
+                localStorage.setItem('tw_watchlist', JSON.stringify(watchlist));
+            }
+            if (Array.isArray(data.holdings)) {
+                holdings = data.holdings;
+                localStorage.setItem('tw_holdings_v2', JSON.stringify(holdings));
+            }
+            if (Array.isArray(data.alerts)) {
+                priceAlerts = data.alerts;
+                localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
+            }
+            if (data.broker_discount || data.brokerDiscount) {
+                brokerDiscount = parseFloat(data.broker_discount || data.brokerDiscount);
+                localStorage.setItem('tw_broker_discount', String(brokerDiscount));
+                document.getElementById('brokerDiscountInput').value = brokerDiscount;
+            }
+            if (data.last_code || data.lastCode) {
+                currentStockCode = data.last_code || data.lastCode;
+                localStorage.setItem('tw_last_code', currentStockCode);
+            }
+            updateAlertBadge();
+            await renderRadarList();
+            await selectStock(currentStockCode, false);
+            await renderWatchlist();
+            await renderPortfolio();
+        }
+
         async function loadCloudDataFromSupabase() {
-            if (!supabaseClient || !currentUser) return;
+            if (!currentUser) return;
+            const accId = extractAccountIdFromUser(currentUser);
+            currentUser.accountId = accId;
+
+            if (!supabaseClient || currentUser.isLocalOnly) {
+                const localSnap = loadLocalAccountSnapshot(accId);
+                if (localSnap) await applyLoadedUserState(localSnap);
+                else saveLocalAccountSnapshot(accId);
+                return;
+            }
+
             try {
                 const { data, error } = await supabaseClient
                     .from('user_portfolios')
@@ -2077,40 +2186,35 @@
                     .eq('user_id', currentUser.id)
                     .single();
                 if (!error && data) {
-                    if (Array.isArray(data.watchlist)) {
-                        watchlist = data.watchlist;
-                        localStorage.setItem('tw_watchlist', JSON.stringify(watchlist));
-                    }
-                    if (Array.isArray(data.holdings)) {
-                        holdings = data.holdings;
-                        localStorage.setItem('tw_holdings_v2', JSON.stringify(holdings));
-                    }
-                    if (Array.isArray(data.alerts)) {
-                        priceAlerts = data.alerts;
-                        localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
-                    }
-                    if (data.broker_discount) {
-                        brokerDiscount = parseFloat(data.broker_discount);
-                        localStorage.setItem('tw_broker_discount', String(brokerDiscount));
-                        document.getElementById('brokerDiscountInput').value = brokerDiscount;
-                    }
-                    if (data.last_code) {
-                        currentStockCode = data.last_code;
-                        localStorage.setItem('tw_last_code', currentStockCode);
-                    }
-                    updateAlertBadge();
-                    await renderRadarList();
-                    await selectStock(currentStockCode, false);
-                    await renderWatchlist();
-                    await renderPortfolio();
-                } else if (error && error.code === 'PGRST116') {
-                    // 首次登入尚無雲端紀錄，將目前本機設定寫入雲端
+                    await applyLoadedUserState(data);
+                    saveLocalAccountSnapshot(accId);
+                } else {
+                    const localSnap = loadLocalAccountSnapshot(accId);
+                    if (localSnap) await applyLoadedUserState(localSnap);
                     persistAllUserState(true);
                 }
-            } catch (e) {}
+            } catch (e) {
+                const localSnap = loadLocalAccountSnapshot(accId);
+                if (localSnap) await applyLoadedUserState(localSnap);
+            }
         }
 
         async function initSupabase() {
+            // 1. 優先檢查是否有本機已登入的 App 專屬帳號工作階段
+            const savedSessionRaw = localStorage.getItem('tw_active_app_user');
+            if (savedSessionRaw) {
+                try {
+                    const parsed = JSON.parse(savedSessionRaw);
+                    if (parsed && parsed.accountId) {
+                        currentUser = parsed;
+                        updateAccountUI();
+                        await loadCloudDataFromSupabase();
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            // 2. 檢查 Supabase 雲端連線
             try {
                 const res = await fetch('/api/config');
                 if (res.ok) {
@@ -2118,18 +2222,30 @@
                     if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
                         supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
                         supabaseClient.auth.onAuthStateChange(async (event, session) => {
-                            currentUser = session?.user || null;
-                            updateAccountUI();
-                            if (event === 'SIGNED_IN' && currentUser) {
-                                closeModal('accountModal');
-                                await loadCloudDataFromSupabase();
+                            if (session && session.user) {
+                                currentUser = session.user;
+                                currentUser.accountId = extractAccountIdFromUser(currentUser);
+                                localStorage.setItem('tw_active_app_user', JSON.stringify({
+                                    id: currentUser.id,
+                                    accountId: currentUser.accountId,
+                                    isLocalOnly: false
+                                }));
+                                updateAccountUI();
+                                if (event === 'SIGNED_IN') {
+                                    closeModal('accountModal');
+                                    await loadCloudDataFromSupabase();
+                                }
                             } else if (event === 'SIGNED_OUT') {
+                                currentUser = null;
+                                localStorage.removeItem('tw_active_app_user');
+                                updateAccountUI();
                                 openAccountModal();
                             }
                         });
                         const { data } = await supabaseClient.auth.getUser();
                         if (data && data.user) {
                             currentUser = data.user;
+                            currentUser.accountId = extractAccountIdFromUser(currentUser);
                             updateAccountUI();
                             await loadCloudDataFromSupabase();
                             return;
@@ -2138,14 +2254,111 @@
                 }
             } catch (e) {}
 
-            // 若未登入，開啟網頁時自動跳出登入視窗
+            // 3. 若未登入，開啟網頁時自動跳出登入視窗
             updateAccountUI();
             openAccountModal();
         }
 
+        function showAuthError(msg) {
+            const errEl = document.getElementById('authErrorMsg');
+            if (!errEl) return;
+            if (!msg) {
+                errEl.classList.add('hidden');
+                errEl.textContent = '';
+            } else {
+                errEl.textContent = msg;
+                errEl.classList.remove('hidden');
+            }
+        }
+
+        async function handleAppIdAuth(mode) {
+            showAuthError('');
+            const accountId = document.getElementById('authAccountIdInput').value.trim();
+            const password = document.getElementById('authPassInput').value.trim();
+
+            if (!accountId) {
+                showAuthError('請輸入專屬帳號名稱 ID');
+                return;
+            }
+            if (password.length < 6) {
+                showAuthError('密碼長度請至少輸入 6 個字元');
+                return;
+            }
+
+            const internalEmail = accountIdToInternalEmail(accountId);
+
+            // 若有設定 Supabase 雲端，優先透過 Supabase Auth 驗證並同步跨裝置資料
+            if (supabaseClient) {
+                const fn = mode === 'signup'
+                    ? supabaseClient.auth.signUp({
+                        email: internalEmail,
+                        password,
+                        options: { data: { account_id: accountId } }
+                    })
+                    : supabaseClient.auth.signInWithPassword({
+                        email: internalEmail,
+                        password
+                    });
+                const { data, error } = await fn;
+                if (error) {
+                    const msg = error.message.includes('Invalid login')
+                        ? '帳號 ID 或密碼錯誤，若尚未建立請點擊「建立新帳號」'
+                        : (error.message.includes('already registered') ? '此帳號 ID 已被註冊，請直接點擊「帳號 ID 登入」' : error.message);
+                    showAuthError(msg);
+                    return;
+                }
+                currentUser = data.user;
+                currentUser.accountId = accountId;
+                localStorage.setItem('tw_active_app_user', JSON.stringify({
+                    id: currentUser.id,
+                    accountId,
+                    isLocalOnly: false
+                }));
+                updateAccountUI();
+                closeModal('accountModal');
+                await loadCloudDataFromSupabase();
+                return;
+            }
+
+            // 本機專屬帳號資料庫模式（無需外部金鑰即可註冊/登入並獨立保存該帳號資料）
+            const existingAccount = loadLocalAccountSnapshot(accountId);
+            if (mode === 'signup') {
+                if (existingAccount && existingAccount.password) {
+                    showAuthError('此帳號 ID 已存在，請直接點擊「帳號 ID 登入」');
+                    return;
+                }
+                currentUser = { id: `local_${accountId.toLowerCase()}`, accountId, isLocalOnly: true };
+                localStorage.setItem(`tw_app_account_db_${accountId.toLowerCase()}`, JSON.stringify({
+                    accountId,
+                    password,
+                    watchlist,
+                    holdings,
+                    alerts: priceAlerts,
+                    brokerDiscount,
+                    lastCode: currentStockCode,
+                    updatedAt: new Date().toISOString()
+                }));
+            } else {
+                if (!existingAccount || !existingAccount.password) {
+                    showAuthError('找不到此帳號 ID，請先點擊「建立新帳號」');
+                    return;
+                }
+                if (existingAccount.password !== password) {
+                    showAuthError('登入密碼錯誤，請重新確認');
+                    return;
+                }
+                currentUser = { id: `local_${accountId.toLowerCase()}`, accountId, isLocalOnly: true };
+            }
+
+            localStorage.setItem('tw_active_app_user', JSON.stringify(currentUser));
+            updateAccountUI();
+            closeModal('accountModal');
+            await loadCloudDataFromSupabase();
+        }
+
         async function handleGoogleSignIn() {
             if (!supabaseClient) {
-                alert('目前伺服器尚未設定 SUPABASE_URL 與 SUPABASE_ANON_KEY 環境變數，無法啟動 Google 登入。');
+                showAuthError('目前尚未設定雲端 OAuth，請直接使用上方「App 專屬帳號 ID」建立並登入。');
                 return;
             }
             const { error } = await supabaseClient.auth.signInWithOAuth({
@@ -2155,67 +2368,47 @@
                 }
             });
             if (error) {
-                alert('Google 登入失敗：' + error.message);
+                showAuthError('Google 登入失敗：' + error.message);
             }
         }
 
         function openAccountModal() {
+            showAuthError('');
             updateAccountUI();
             document.getElementById('accountModal').classList.remove('hidden');
         }
 
         function updateAccountUI() {
             if (currentUser) {
-                document.getElementById('topAccountLabel').textContent = '已同步';
+                const displayId = extractAccountIdFromUser(currentUser);
+                document.getElementById('topAccountLabel').textContent = displayId;
                 document.getElementById('accountLoggedOutView').classList.add('hidden');
                 document.getElementById('accountLoggedInView').classList.remove('hidden');
-                document.getElementById('loggedUserEmail').textContent = currentUser.email;
+                document.getElementById('loggedUserDisplayId').textContent = displayId;
             } else {
-                document.getElementById('topAccountLabel').textContent = '登入同步';
+                document.getElementById('topAccountLabel').textContent = '登入帳號';
                 document.getElementById('accountLoggedOutView').classList.remove('hidden');
                 document.getElementById('accountLoggedInView').classList.add('hidden');
             }
         }
 
-        async function handleSupabaseAuth(mode) {
-            if (!supabaseClient) {
-                alert('目前尚未設定雲端金鑰，資料已安全儲存在本機瀏覽器中。');
-                return;
-            }
-            const email = document.getElementById('authEmailInput').value.trim();
-            const password = document.getElementById('authPassInput').value.trim();
-            if (!email || !password) return;
-            const fn = mode === 'signup'
-                ? supabaseClient.auth.signUp({ email, password })
-                : supabaseClient.auth.signInWithPassword({ email, password });
-            const { data, error } = await fn;
-            if (error) { alert(error.message); return; }
-            currentUser = data.user;
-            updateAccountUI();
-            closeModal('accountModal');
-            await loadCloudDataFromSupabase();
-        }
-
         async function handleSupabaseSignOut() {
-            if (supabaseClient) await supabaseClient.auth.signOut();
+            // 登出前確保目前資料已寫入該帳號檔案
+            persistAllUserState(true);
+            if (supabaseClient) {
+                try { await supabaseClient.auth.signOut(); } catch (e) {}
+            }
             currentUser = null;
+            localStorage.removeItem('tw_active_app_user');
+            document.getElementById('authPassInput').value = '';
             updateAccountUI();
-            // 登出後保持登入視窗開啟，方便切換帳號或重新登入
             openAccountModal();
         }
 
         async function syncCloudDataNow(showAlert = false) {
-            if (!supabaseClient || !currentUser) return;
-            await supabaseClient.from('user_portfolios').upsert({
-                user_id: currentUser.id,
-                watchlist,
-                holdings,
-                alerts: priceAlerts,
-                broker_discount: brokerDiscount,
-                last_code: currentStockCode,
-                updated_at: new Date().toISOString()
-            });
-            if (showAlert) alert('雲端資料已同步完成！');
+            if (!currentUser) return;
+            persistAllUserState(true);
+            if (showAlert) alert(`帳號 [${extractAccountIdFromUser(currentUser)}] 的所有資料已儲存完成！`);
         }
 
         // ==================== 19. 啟動初始化與即時輪詢 ====================
@@ -2235,7 +2428,6 @@
             await checkPriceAlertsTrigger();
         }
 
-        // 手機從背景切回前台時立即同步最新報價與登入狀態
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 manualRefreshAll();
@@ -2270,7 +2462,6 @@
             await renderPortfolio();
             await checkPriceAlertsTrigger();
 
-            // 每 15 秒全面同步最新報價（大盤、雷達、自選、目前個股、持股與到價推播）
             setInterval(async () => {
                 await updateMarketIndices();
                 await renderRadarList();
