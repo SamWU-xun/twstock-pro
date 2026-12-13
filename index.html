@@ -522,7 +522,7 @@
                                 <button onclick="switchLocalAuthTab('register')" id="authTabRegister" class="px-2 py-0.5 rounded bg-panelDark text-slate-400">註冊新帳號</button>
                             </div>
                         </div>
-                        <input type="email" id="appAuthEmail" placeholder="輸入電子信箱 (帳號 ID)" class="w-full min-h-[38px] bg-panelDark border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
+                        <input type="text" id="appAuthEmail" placeholder="輸入帳號或電子信箱" class="w-full min-h-[38px] bg-panelDark border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
                         <input type="password" id="appAuthPassword" placeholder="輸入密碼 (至少 6 碼)" class="w-full min-h-[38px] bg-panelDark border border-borderDark rounded-lg px-2.5 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
                         <button onclick="submitAppAccountAuth()" id="appAuthSubmitBtn" class="w-full min-h-[38px] bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs rounded-lg py-2 transition">登入本 App 帳號</button>
                     </div>
@@ -640,7 +640,7 @@
 
             <div class="bg-cardDark/80 p-3 rounded-xl border border-borderDark space-y-2">
                 <div class="text-[11px] text-slate-300 font-bold">或使用本 App 專屬信箱帳號：</div>
-                <input type="email" id="modalAuthEmail" placeholder="輸入電子信箱 (帳號 ID)" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
+                <input type="text" id="modalAuthEmail" placeholder="輸入帳號或電子信箱" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
                 <input type="password" id="modalAuthPassword" placeholder="輸入密碼 (至少 6 碼)" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
                 <div class="grid grid-cols-2 gap-2 pt-1">
                     <button onclick="submitModalQuickAuth('login')" class="min-h-[40px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl">立即登入</button>
@@ -947,24 +947,41 @@
                 alert('雲端驗證服務尚未連線，請稍後再試。');
                 return;
             }
-            const email = document.getElementById('appAuthEmail').value.trim();
+            const rawInput = document.getElementById('appAuthEmail').value.trim();
             const password = document.getElementById('appAuthPassword').value.trim();
-            if (!email || password.length < 6) {
-                alert('請輸入有效的電子信箱與至少 6 碼密碼。');
+            if (!rawInput || password.length < 6) {
+                alert('請輸入帳號（或電子信箱）與至少 6 碼密碼。');
                 return;
             }
 
+            // 若輸入不含 @，自動轉為內部合法信箱格式供 Supabase 驗證
+            const isPlainUsername = !rawInput.includes('@');
+            const authEmail = isPlainUsername
+                ? `${rawInput.toLowerCase().replace(/[^a-z0-9._-]/g, '_')}@twstock-pro.app`
+                : rawInput;
+
             if (localAuthMode === 'register') {
-                const { data, error } = await supabaseClient.auth.signUp({ email, password });
+                const { data, error } = await supabaseClient.auth.signUp({
+                    email: authEmail,
+                    password,
+                    options: {
+                        data: {
+                            username: rawInput
+                        }
+                    }
+                });
                 if (error) {
                     alert(`註冊失敗：${error.message}`);
                 } else if (data?.user && !data?.session) {
-                    alert('註冊成功！請前往您的信箱點擊驗證連結後即可登入。');
+                    alert('註冊成功！請確認已在 Supabase 後台關閉 Confirm email，或前往信箱點擊驗證連結。');
                 } else if (data?.user) {
                     await onUserLoggedIn(data.user);
                 }
             } else {
-                const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+                const { data, error } = await supabaseClient.auth.signInWithPassword({
+                    email: authEmail,
+                    password
+                });
                 if (error) {
                     alert(`登入失敗：${error.message}`);
                 } else if (data?.user) {
@@ -972,10 +989,9 @@
                 }
             }
         }
-
         async function onUserLoggedIn(user) {
             currentCloudUser = user;
-            const displayEmail = user.email || user.user_metadata?.email || '雲端會員';
+            const displayEmail = user.user_metadata?.username || user.email || user.user_metadata?.email || '雲端會員';
             document.getElementById('loggedInProfileBox').classList.remove('hidden');
             document.getElementById('loggedOutAuthBox').classList.add('hidden');
             document.getElementById('loggedInUserEmail').textContent = displayEmail;
