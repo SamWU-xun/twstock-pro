@@ -26,11 +26,11 @@ VALUATION_CACHE = {}     # code -> { ts, data }
 INTRADAY_CACHE = {}      # code -> { ts, data }
 TOP5_CACHE = {"ts": 0, "key": "", "data": None}
 
-QUOTE_TTL = 4
-MARKET_TTL = 4
-INTRADAY_TTL = 45
-KLINE_TTL = 900
-TOP5_TTL = 300
+QUOTE_TTL = 4            # 即時報價 4 秒全域共享快取（防多人同時連線被交易所鎖 IP）
+MARKET_TTL = 4           # 大盤與期指 4 秒共享快取
+INTRADAY_TTL = 45        # Yahoo 盤中分鐘線 45 秒共享快取
+KLINE_TTL = 900          # 日 K 線 15 分鐘快取
+TOP5_TTL = 300           # Top 5 掃描結果 5 分鐘快取
 
 
 def fetch_json(url, timeout=6):
@@ -62,6 +62,7 @@ def calc_diff_pct(price, prev_close):
 
 
 def calc_technical_indicators(bars):
+    """根據真實歷史日 K 線計算 9 日 KD 值與 14 日 RSI 指標"""
     if not bars or len(bars) < 5:
         return {"k": 50.0, "d": 50.0, "rsi": 50.0}
 
@@ -72,24 +73,38 @@ def calc_technical_indicators(bars):
         low9 = min(b["low"] for b in window)
         high9 = max(b["high"] for b in window)
         close_p = bars[i]["close"]
-        rsv = ((close_p - low9) / (high9 - low9)) * 100.0 if high9 > low9 else 50.0
+        if high9 > low9:
+            rsv = ((close_p - low9) / (high9 - low9)) * 100.0
+        else:
+            rsv = 50.0
         k_val = (2.0 / 3.0) * k_val + (1.0 / 3.0) * rsv
         d_val = (2.0 / 3.0) * d_val + (1.0 / 3.0) * k_val
 
     closes = [b["close"] for b in bars]
     slice_c = closes[-15:]
-    gains = sum(max(0.0, slice_c[i] - slice_c[i - 1]) for i in range(1, len(slice_c)))
-    losses = sum(max(0.0, slice_c[i - 1] - slice_c[i]) for i in range(1, len(slice_c)))
+    gains = 0.0
+    losses = 0.0
+    for i in range(1, len(slice_c)):
+        diff = slice_c[i] - slice_c[i - 1]
+        if diff >= 0:
+            gains += diff
+        else:
+            losses -= diff
     if losses == 0:
         rsi_val = 100.0 if gains > 0 else 50.0
     else:
         rs = (gains / (len(slice_c) - 1)) / (losses / (len(slice_c) - 1))
         rsi_val = 100.0 - (100.0 / (1.0 + rs))
 
-    return {"k": round(k_val, 1), "d": round(d_val, 1), "rsi": round(rsi_val, 1)}
+    return {
+        "k": round(k_val, 1),
+        "d": round(d_val, 1),
+        "rsi": round(rsi_val, 1),
+    }
 
 
 def load_all_tw_securities():
+    """啟動時平行載入全台上市櫃名錄、真實公司簡介與歷年股利資料"""
     print("[初始化] 正在平行同步全台上市櫃名錄、基本資料與股利資料庫...")
 
     def load_tse_list():
@@ -100,11 +115,12 @@ def load_all_tw_securities():
                 code = str(item.get("Code", "")).strip()
                 name = str(item.get("Name", "")).strip()
                 if code and name:
+                    is_etf = code.startswith("00")
                     temp[code] = {
                         "code": code,
                         "name": name,
                         "market": "上市",
-                        "category": "ETF" if code.startswith("00") else "STOCK",
+                        "category": "ETF" if is_etf else "STOCK",
                     }
             with CACHE_LOCK:
                 ALL_SECURITIES.update(temp)
@@ -119,11 +135,12 @@ def load_all_tw_securities():
                 code = str(item.get("SecuritiesCompanyCode", "")).strip()
                 name = str(item.get("CompanyName", "")).strip()
                 if code and name:
+                    is_etf = code.startswith("00")
                     temp[code] = {
                         "code": code,
                         "name": name,
                         "market": "上櫃",
-                        "category": "ETF" if code.startswith("00") else "STOCK",
+                        "category": "ETF" if is_etf else "STOCK",
                     }
             with CACHE_LOCK:
                 ALL_SECURITIES.update(temp)
@@ -141,7 +158,8 @@ def load_all_tw_securities():
                     ind = str(item.get("產業別", "")).strip()
                     biz = str(item.get("主要經營業務", "")).strip()
                     chairman = str(item.get("董事長", "")).strip()
-                    FUNDAMENTAL_CACHE.setdefault(code, {})
+                    if code not in FUNDAMENTAL_CACHE:
+                        FUNDAMENTAL_CACHE[code] = {}
                     FUNDAMENTAL_CACHE[code]["industry"] = ind
                     FUNDAMENTAL_CACHE[code]["companyDesc"] = f"產業別：{ind}｜董事長：{chairman}｜主要業務：{biz[:110]}"
         except Exception as e:
@@ -158,12 +176,14 @@ def load_all_tw_securities():
                 try:
                     cash_div = float(item.get("股東配發-盈餘分配之現金股利(元/股)", 0) or 0)
                     cap_div = float(item.get("股東配發-法定盈餘公積、資本公積發放之現金(元/股)", 0) or 0)
-                    div_map[code] = round(div_map.get(code, 0.0) + cash_div + cap_div, 2)
+                    total_cash = round(cash_div + cap_div, 2)
+                    div_map[code] = div_map.get(code, 0.0) + total_cash
                 except Exception:
                     pass
             with CACHE_LOCK:
                 for code, total_div in div_map.items():
-                    FUNDAMENTAL_CACHE.setdefault(code, {})
+                    if code not in FUNDAMENTAL_CACHE:
+                        FUNDAMENTAL_CACHE[code] = {}
                     FUNDAMENTAL_CACHE[code]["annualDiv"] = round(total_div, 2)
         except Exception as e:
             print(f"[警告] 上市股利資料載入略過: {e}")
@@ -190,6 +210,7 @@ def resolve_yahoo_symbols(code):
 
 
 def get_real_intraday_yahoo(code):
+    """向 Yahoo Finance 抓取真實盤中分鐘線走勢（含全域 45 秒共享快取）"""
     now_ts = time.time()
     with CACHE_LOCK:
         cached = INTRADAY_CACHE.get(code)
@@ -208,11 +229,14 @@ def get_real_intraday_yahoo(code):
                 continue
             res = res_list[0]
             timestamps = res.get("timestamp", [])
-            closes = res.get("indicators", {}).get("quote", [{}])[0].get("close", [])
+            quote = res.get("indicators", {}).get("quote", [{}])[0]
+            closes = quote.get("close", [])
             if not timestamps or not closes:
                 continue
 
-            labels, prices, trade_day = [], [], ""
+            labels = []
+            prices = []
+            trade_day = ""
             for ts, c in zip(timestamps, closes):
                 if c is None:
                     continue
@@ -233,6 +257,7 @@ def get_real_intraday_yahoo(code):
 
 
 def get_mis_quotes(codes):
+    """批次向證交所 MIS 查詢即時報價與五檔（具備 4 秒全域共享快取）"""
     if not codes:
         return {}
 
@@ -266,8 +291,9 @@ def get_mis_quotes(codes):
                 ex_ch_list.append(f"tse_{c}.tw")
                 ex_ch_list.append(f"otc_{c}.tw")
 
-    for i in range(0, len(ex_ch_list), 25):
-        chunk = "|".join(ex_ch_list[i : i + 25])
+    chunk_size = 25
+    for i in range(0, len(ex_ch_list), chunk_size):
+        chunk = "|".join(ex_ch_list[i : i + chunk_size])
         url = f"https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch={urllib.parse.quote(chunk)}&json=1&delay=0"
         try:
             data = fetch_json(url, timeout=6)
@@ -291,18 +317,24 @@ def get_mis_quotes(codes):
                 f_list = [x for x in str(msg.get("f", "")).split("_") if x and x != "-"]
                 g_list = [x for x in str(msg.get("g", "")).split("_") if x and x != "-"]
 
-                price = z_price or (to_f(b_list[0]) if b_list else None) or prev_close
+                price = z_price
+                if price is None and b_list:
+                    price = to_f(b_list[0])
+                if price is None:
+                    price = prev_close
+
                 raw_d = str(msg.get("d", "")).strip()
                 trade_date = f"{raw_d[4:6]}/{raw_d[6:8]}" if len(raw_d) == 8 else ""
                 ex_type = "上櫃" if str(msg.get("ex", "")) == "otc" else "上市"
 
                 with CACHE_LOCK:
-                    ALL_SECURITIES.setdefault(code, {
-                        "code": code,
-                        "name": name,
-                        "market": ex_type,
-                        "category": "ETF" if code.startswith("00") else "STOCK",
-                    })
+                    if code not in ALL_SECURITIES:
+                        ALL_SECURITIES[code] = {
+                            "code": code,
+                            "name": name,
+                            "market": ex_type,
+                            "category": "ETF" if code.startswith("00") else "STOCK",
+                        }
                     fund_extra = FUNDAMENTAL_CACHE.get(code, {})
                     quote_obj = {
                         "code": code,
@@ -332,6 +364,7 @@ def get_mis_quotes(codes):
 
 
 def get_real_kline(code):
+    """抓取真實歷史日 K 線（15 分鐘全域共享快取）"""
     now_ts = time.time()
     with CACHE_LOCK:
         cached = KLINE_CACHE.get(code)
@@ -339,7 +372,6 @@ def get_real_kline(code):
             return cached["data"]
         sec = ALL_SECURITIES.get(code, {"market": "上市"})
 
-    # 大盤與期指走 Yahoo 歷史日K
     if code in ("TSE", "OTC", "TXF"):
         symbol = "^TWOII" if code == "OTC" else "^TWII"
         url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=6mo&interval=1d"
@@ -389,14 +421,11 @@ def get_real_kline(code):
                     try:
                         d_label = parse_roc_date(row[0])
                         vol_lots = int(round(float(row[1].replace(",", "")) / 1000.0))
-                        bars.append({
-                            "date": d_label,
-                            "open": float(row[3].replace(",", "")),
-                            "high": float(row[4].replace(",", "")),
-                            "low": float(row[5].replace(",", "")),
-                            "close": float(row[6].replace(",", "")),
-                            "volume": vol_lots,
-                        })
+                        o = float(row[3].replace(",", ""))
+                        h = float(row[4].replace(",", ""))
+                        l = float(row[5].replace(",", ""))
+                        c = float(row[6].replace(",", ""))
+                        bars.append({"date": d_label, "open": o, "high": h, "low": l, "close": c, "volume": vol_lots})
                     except Exception:
                         continue
             except Exception:
@@ -412,14 +441,11 @@ def get_real_kline(code):
                     try:
                         d_label = parse_roc_date(row[0])
                         vol_lots = int(float(row[1].replace(",", "")))
-                        bars.append({
-                            "date": d_label,
-                            "open": float(row[3].replace(",", "")),
-                            "high": float(row[4].replace(",", "")),
-                            "low": float(row[5].replace(",", "")),
-                            "close": float(row[6].replace(",", "")),
-                            "volume": vol_lots,
-                        })
+                        o = float(row[3].replace(",", ""))
+                        h = float(row[4].replace(",", ""))
+                        l = float(row[5].replace(",", ""))
+                        c = float(row[6].replace(",", ""))
+                        bars.append({"date": d_label, "open": o, "high": h, "low": l, "close": c, "volume": vol_lots})
                     except Exception:
                         continue
             except Exception:
@@ -439,6 +465,7 @@ def get_real_kline(code):
 
 
 def get_real_valuation(code):
+    """抓取真實本益比(PE)、股價淨值比(PB)、殖利率"""
     now_ts = time.time()
     with CACHE_LOCK:
         cached = VALUATION_CACHE.get(code)
@@ -477,7 +504,6 @@ def get_real_valuation(code):
 
 class TWStockHandler(SimpleHTTPRequestHandler):
     def end_headers(self):
-        # 防止瀏覽器與手機端快取舊版 HTML
         if self.path in ("/", "/index.html") or self.path.startswith("/?"):
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Pragma", "no-cache")
@@ -502,6 +528,8 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             self.handle_pwa_manifest()
         elif path == "/icon.svg":
             self.handle_pwa_icon()
+        elif path == "/sw.js":
+            self.handle_sw_kill()
         elif path == "/health":
             self.send_json({"status": "healthy", "securitiesLoaded": len(ALL_SECURITIES)})
         elif path == "/api/config":
@@ -538,6 +566,25 @@ class TWStockHandler(SimpleHTTPRequestHandler):
         else:
             super().do_GET()
 
+    def handle_sw_kill(self):
+        js = b"""
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll())
+      .then((clients) => clients.forEach((c) => c.navigate(c.url)))
+  );
+});
+"""
+        self.send_response(200)
+        self.send_header("Content-Type", "application/javascript; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        self.send_header("Content-Length", str(len(js)))
+        self.end_headers()
+        self.wfile.write(js)
+
     def handle_pwa_manifest(self):
         manifest = {
             "name": "台股智投 Pro | TWStock AI Terminal",
@@ -548,7 +595,14 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             "background_color": "#0b0e14",
             "theme_color": "#131722",
             "orientation": "portrait-primary",
-            "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}],
+            "icons": [
+                {
+                    "src": "/icon.svg",
+                    "sizes": "any",
+                    "type": "image/svg+xml",
+                    "purpose": "any maskable"
+                }
+            ]
         }
         body = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
         self.send_response(200)
@@ -559,7 +613,12 @@ class TWStockHandler(SimpleHTTPRequestHandler):
 
     def handle_pwa_icon(self):
         svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#f59e0b"/></linearGradient></defs>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ef4444"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
   <rect width="512" height="512" rx="112" fill="url(#g)"/>
   <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="260">台</text>
 </svg>'''.encode("utf-8")
@@ -607,14 +666,21 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             try:
                 taifex_url = "https://mis.taifex.com.tw/futures/api/getQuoteList"
                 payload = json.dumps({
-                    "MarketType": market_type, "SymbolType": "F", "KindID": "1", "CID": "TXF",
-                    "ExpireMonth": "", "RowSize": "全部", "PageNo": "", "SortColumn": "", "AscDesc": "A",
+                    "MarketType": market_type,
+                    "SymbolType": "F",
+                    "KindID": "1",
+                    "CID": "TXF",
+                    "ExpireMonth": "",
+                    "RowSize": "全部",
+                    "PageNo": "",
+                    "SortColumn": "",
+                    "AscDesc": "A",
                 }).encode("utf-8")
                 req = urllib.request.Request(
                     taifex_url,
                     data=payload,
                     headers={
-                        "User-Agent": "Mozilla/5.0",
+                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
                         "Content-Type": "application/json;charset=UTF-8",
                         "Referer": "https://mis.taifex.com.tw/futures/RegularSession/EquityIndices/FuturesDomestic/",
                     },
@@ -668,7 +734,8 @@ class TWStockHandler(SimpleHTTPRequestHandler):
         if not kw:
             self.send_json({"status": "ok", "results": []})
             return
-        exact, partial = [], []
+        exact = []
+        partial = []
         with CACHE_LOCK:
             items_snapshot = list(ALL_SECURITIES.items())
         for code, info in items_snapshot:
@@ -688,7 +755,9 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             return
         quotes = get_mis_quotes([code])
         if code in quotes:
-            self.send_json({"status": "ok", **quotes[code]})
+            payload = {"status": "ok"}
+            payload.update(quotes[code])
+            self.send_json(payload)
         else:
             self.send_json({"status": "not_found", "code": code})
 
@@ -736,6 +805,7 @@ class TWStockHandler(SimpleHTTPRequestHandler):
         })
 
     def handle_top5_scan(self, codes):
+        """使用全域快取 + 多執行緒抓取近30~65日高低點、KD/RSI 指標與估值"""
         target_codes = sorted(codes[:20])
         cache_key = ",".join(target_codes)
         now_ts = time.time()
