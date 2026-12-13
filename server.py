@@ -18,7 +18,7 @@ ctx.verify_mode = ssl.CERT_NONE
 
 CACHE_LOCK = threading.RLock()
 ALL_SECURITIES = {}      # code -> { code, name, market, category }
-FUNDAMENTAL_CACHE = {}   # code -> { industry, annualDiv, companyDesc }
+FUNDAMENTAL_CACHE = {}   # code -> { industry, chairman, business, annualDiv, companyDesc }
 MARKET_CACHE = {"ts": 0, "data": None}
 QUOTE_CACHE = {}         # code -> { ts, data }
 KLINE_CACHE = {}         # code -> { ts, data }
@@ -26,7 +26,7 @@ VALUATION_CACHE = {}     # code -> { ts, data }
 INTRADAY_CACHE = {}      # code -> { ts, data }
 TOP5_CACHE = {"ts": 0, "key": "", "data": None}
 
-QUOTE_TTL = 4            # 即時報價 4 秒全域共享快取（防多人同時連線被交易所鎖 IP）
+QUOTE_TTL = 4            # 即時報價 4 秒全域共享快取
 MARKET_TTL = 4           # 大盤與期指 4 秒共享快取
 INTRADAY_TTL = 45        # Yahoo 盤中分鐘線 45 秒共享快取
 KLINE_TTL = 900          # 日 K 線 15 分鐘快取
@@ -39,6 +39,8 @@ def fetch_json(url, timeout=6):
         headers={
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
             "Accept": "application/json, text/plain, */*",
+            "Cache-Control": "no-cache",
+            "Pragma": "no-cache",
         },
     )
     with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
@@ -179,7 +181,7 @@ def load_all_tw_securities():
                     FUNDAMENTAL_CACHE[code] = {}
                 FUNDAMENTAL_CACHE[code]["industry"] = ind
                 FUNDAMENTAL_CACHE[code]["chairman"] = chairman
-                FUNDAMENTAL_CACHE[code]["business"] = biz[:120] if biz else "詳見公開資訊觀測站公司年報"
+                FUNDAMENTAL_CACHE[code]["business"] = biz if biz else "詳見公開資訊觀測站公司年報"
                 FUNDAMENTAL_CACHE[code]["companyDesc"] = (
                     f"產業：{ind}"
                     + (f"｜董事長：{chairman}" if chairman else "")
@@ -281,7 +283,7 @@ def get_real_intraday_yahoo(code):
     tw_tz = timezone(timedelta(hours=8))
 
     for symbol in symbols:
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1d&interval=2m&includePrePost=false"
+        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range=1d&interval=2m&includePrePost=false&_={int(now_ts)}"
         try:
             data = fetch_json(url, timeout=6)
             res_list = data.get("chart", {}).get("result", [])
@@ -354,7 +356,7 @@ def get_mis_quotes(codes):
     chunk_size = 25
     for i in range(0, len(ex_ch_list), chunk_size):
         chunk = "|".join(ex_ch_list[i : i + chunk_size])
-        url = f"https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch={urllib.parse.quote(chunk)}&json=1&delay=0"
+        url = f"https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch={urllib.parse.quote(chunk)}&json=1&delay=0&_={int(now_ts * 1000)}"
         try:
             data = fetch_json(url, timeout=6)
             for msg in data.get("msgArray", []):
@@ -577,6 +579,7 @@ class TWStockHandler(SimpleHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
@@ -697,7 +700,7 @@ self.addEventListener('activate', (event) => {
                 self.send_json(MARKET_CACHE["data"])
                 return
 
-        url = "https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw|otc_o00.tw&json=1&delay=0"
+        url = f"https://mis.twse.com.tw/stock/api/getStockInfo.jsp?ex_ch=tse_t00.tw|otc_o00.tw&json=1&delay=0&_={int(now_ts * 1000)}"
         tse_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0}
         otc_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0}
         txf_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0, "session": "期交所"}
@@ -920,7 +923,6 @@ if __name__ == "__main__":
     server = ThreadingHTTPServer((HOST, PORT), TWStockHandler)
     print(f"=======================================================")
     print(f"  台股智投 Pro 雲端多人版伺服器已啟動 (0.0.0.0:{PORT})")
-    print(f"  支援多策略 KD/RSI 買點雷達、到價推播與手機觸控介面")
     print(f"=======================================================")
     try:
         server.serve_forever()

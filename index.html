@@ -51,7 +51,6 @@
             -webkit-tap-highlight-color: transparent;
             overscroll-behavior-y: none;
         }
-        /* 防止手機點擊輸入框自動放大畫面 */
         input, select, textarea {
             font-size: 16px !important;
         }
@@ -81,8 +80,9 @@
             animation: splashProgressFast 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
+        /* 針對手機瀏海/動態島與 PWA 全螢幕加上充足頂部安全緩衝 */
         .safe-top-header {
-            padding-top: max(1.15rem, calc(env(safe-area-inset-top) + 0.9rem));
+            padding-top: max(1.65rem, calc(env(safe-area-inset-top) + 1.25rem));
         }
 
         @media (min-width: 1024px) {
@@ -154,7 +154,7 @@
     </div>
 
     <!-- ================= 到價提醒即時彈出推播橫幅 ================= -->
-    <div id="livePushBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[95] w-[94%] max-w-lg bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 rounded-2xl px-4 py-3 shadow-2xl border border-white/70 flex items-center justify-between gap-3">
+    <div id="livePushBanner" class="hidden fixed top-12 left-1/2 -translate-x-1/2 z-[95] w-[94%] max-w-lg bg-gradient-to-r from-amber-500 to-amber-400 text-slate-950 rounded-2xl px-4 py-3 shadow-2xl border border-white/70 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
             <div class="w-8 h-8 rounded-xl bg-slate-950/15 flex items-center justify-center shrink-0">
                 <i data-lucide="bell-ring" class="w-4 h-4 text-slate-950"></i>
@@ -171,13 +171,13 @@
     <header class="bg-panelDark/95 backdrop-blur-md border-b border-borderDark sticky top-0 z-40 safe-top-header pb-2.5 px-3 lg:px-5 shadow-lg">
         <div class="max-w-[1780px] mx-auto flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
+                <div class="flex items-center gap-2 min-w-0">
                     <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-500 to-amber-500 flex items-center justify-center font-black text-white text-base shadow shrink-0">智</div>
                     <div class="min-w-0">
                         <div class="flex items-center gap-1.5">
-                            <span class="font-extrabold text-sm sm:text-base tracking-tight text-white truncate">台股智投</span>
-                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold">PRO</span>
-                            <span id="marketDateBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-cardDark text-slate-300 font-mono">載入中</span>
+                            <span class="font-extrabold text-sm sm:text-base tracking-tight text-white whitespace-nowrap">台股智投</span>
+                            <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400 font-bold shrink-0">PRO</span>
+                            <span id="marketDateBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-cardDark text-slate-300 font-mono shrink-0">載入中</span>
                         </div>
                         <div class="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5">
                             <span id="marketDot" class="w-2 h-2 rounded-full bg-slate-500 shrink-0"></span>
@@ -256,7 +256,7 @@
                 <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-panelDark border border-borderDark rounded-xl shadow-2xl max-h-80 overflow-y-auto z-50 divide-y divide-borderDark/70"></div>
             </div>
 
-            <!-- AI 自動化買點雷達（對接 server.py 真實報價與技術指標動態排名） -->
+            <!-- AI 自動化買點雷達 -->
             <div class="bg-panelDark border border-borderDark rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-md">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -285,14 +285,14 @@
                 <div id="radarResultsList" class="space-y-2"></div>
             </div>
 
-            <!-- 自選看盤清單 -->
+            <!-- 自選看盤清單（預設為空） -->
             <div class="bg-panelDark border border-borderDark rounded-2xl overflow-hidden flex flex-col shadow-md">
                 <div class="px-3.5 py-2.5 border-b border-borderDark flex items-center justify-between bg-cardDark/40">
                     <div class="flex items-center gap-1.5 font-extrabold text-xs text-white">
                         <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400 fill-amber-400"></i>
                         <span>我的自選看盤</span>
                     </div>
-                    <span class="text-[10px] text-slate-400">自動標記買賣燈號</span>
+                    <span id="watchlistCountBadge" class="text-[10px] text-slate-400">0 檔</span>
                 </div>
                 <div id="watchlistRows" class="divide-y divide-borderDark/60 max-h-[320px] overflow-y-auto"></div>
             </div>
@@ -314,10 +314,10 @@
                 </div>
             </div>
 
-            <!-- 1. 個股報價與操作卡 -->
+            <!-- 1. 個股報價與公司基本資料卡 -->
             <div class="bg-panelDark border border-borderDark rounded-2xl p-3.5 sm:p-4 shadow-md">
                 <div class="flex items-start justify-between gap-2">
-                    <div>
+                    <div class="min-w-0">
                         <div class="flex items-center gap-2 flex-wrap">
                             <h1 id="termStockName" class="text-lg sm:text-xl font-black text-white">台積電</h1>
                             <span id="termStockCode" class="num-font text-xs px-2 py-0.5 rounded-md bg-cardDark text-amber-400 font-bold border border-borderDark">2330</span>
@@ -326,8 +326,14 @@
                         <div id="termCompanyMeta" class="mt-2 flex flex-wrap items-center gap-1.5 text-[11px]">
                             <span id="metaIndustry" class="px-2 py-0.5 rounded-md bg-cardDark border border-borderDark text-slate-300 whitespace-nowrap">產業：載入中</span>
                             <span id="metaChairman" class="px-2 py-0.5 rounded-md bg-cardDark border border-borderDark text-amber-300 whitespace-nowrap">董事長：--</span>
+                            <a id="metaAnnualReportLink" href="https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=2330" target="_blank" rel="noopener noreferrer"
+                               class="px-2 py-0.5 rounded-md bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 whitespace-nowrap inline-flex items-center gap-1 transition">
+                                <span>公開資訊年報</span>
+                                <i data-lucide="external-link" class="w-3 h-3"></i>
+                            </a>
                         </div>
-                        <p id="termStockSector" class="text-xs text-slate-400 mt-1.5 leading-relaxed">載入主要經營業務中...</p>
+                        <p id="termStockSector" onclick="this.classList.toggle('truncate'); this.classList.toggle('whitespace-nowrap');" title="點擊展開/收合完整主要業務"
+                           class="text-xs text-slate-400 mt-1.5 truncate whitespace-nowrap cursor-pointer">主要業務：載入中...</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button onclick="openHoldingEditorModal(currentStockCode)" class="min-h-[36px] px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 transition shadow">
@@ -336,7 +342,7 @@
                         </button>
                         <button onclick="toggleWatchlist(currentStockCode)" id="termWatchBtn" class="min-h-[36px] px-2.5 py-1 rounded-xl bg-cardDark hover:bg-slate-800 border border-borderDark text-xs font-medium flex items-center gap-1 transition">
                             <i data-lucide="star" class="w-3.5 h-3.5 text-amber-400"></i>
-                            <span id="termWatchBtnText">自選</span>
+                            <span id="termWatchBtnText">加自選</span>
                         </button>
                         <button onclick="openAlertCenterModal(currentStockCode)" class="min-h-[36px] px-2.5 py-1 rounded-xl bg-cardDark hover:bg-slate-800 border border-borderDark text-xs font-medium flex items-center gap-1 transition" title="設定此股到價推播">
                             <i data-lucide="bell-plus" class="w-3.5 h-3.5 text-amber-400"></i>
@@ -377,7 +383,6 @@
                     </div>
                 </div>
 
-                <!-- 評分四維度透明拆解條 -->
                 <div id="aiScoreBreakdownBar" class="grid grid-cols-4 gap-1.5 text-center text-[10px]"></div>
 
                 <div class="grid grid-cols-3 gap-2 text-center">
@@ -397,7 +402,6 @@
 
                 <div id="aiMarketAdviceBox" class="text-xs leading-relaxed bg-cardDark/80 p-3 rounded-xl border border-borderDark text-slate-200"></div>
 
-                <!-- 若持有此檔股票，顯示個人專屬持股診斷 -->
                 <div id="personalStockAdvisoryBox" class="hidden bg-indigo-500/10 border border-indigo-500/40 rounded-xl p-3 space-y-2"></div>
             </div>
 
@@ -523,7 +527,6 @@
                     </div>
                 </div>
 
-                <!-- 券商手續費折數設定（用於純成交均價模式 & 加碼攤平試算） -->
                 <div class="flex items-center justify-between text-xs bg-cardDark/60 px-3 py-2 rounded-xl border border-borderDark">
                     <span class="text-slate-400">券商電子折數 (純均價/攤平用)</span>
                     <div class="flex items-center gap-1.5">
@@ -533,7 +536,6 @@
                 </div>
             </div>
 
-            <!-- 持股明細清單 -->
             <div class="bg-panelDark border border-borderDark rounded-2xl overflow-hidden flex flex-col shadow-md">
                 <div class="px-3.5 py-2.5 border-b border-borderDark flex items-center justify-between bg-cardDark/40">
                     <span class="font-extrabold text-xs text-white">持股明細與 AI 建議</span>
@@ -580,7 +582,6 @@
                     <input type="text" id="editHoldCode" placeholder="輸入台股代號" class="w-full bg-cardDark border border-borderDark focus:border-amber-400 rounded-xl px-3 py-2 text-white font-mono uppercase outline-none">
                 </div>
 
-                <!-- 單位切換：張 (1000股) vs 零股 (股) -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="text-xs text-slate-400">持有數量</label>
@@ -596,7 +597,6 @@
                     <p id="editHoldSharesPreview" class="text-[11px] text-slate-400 mt-1">換算總股數：0 股</p>
                 </div>
 
-                <!-- 成本模式切換：模式 A 損益平衡價 vs 模式 B 純成交均價 -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
                         <label class="text-xs text-slate-400">成本價計算模式</label>
@@ -684,19 +684,21 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 彈窗 4：雲端帳號同步（Supabase）                                            -->
+    <!-- 彈窗 4：雲端帳號同步（Supabase，未登入或登出後自動彈出）                    -->
     <!-- ========================================================================= -->
-    <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="accountModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
         <div class="bg-panelDark border border-borderDark w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
             <div class="flex items-center justify-between border-b border-borderDark pb-3">
                 <h3 class="font-black text-base text-white flex items-center gap-2">
                     <i data-lucide="cloud" class="w-4 h-4 text-indigo-400"></i>
-                    <span>跨裝置雲端同步 (持股 / 自選 / 提醒)</span>
+                    <span>登入台股智投 · 跨裝置自動儲存</span>
                 </h3>
                 <button onclick="closeModal('accountModal')" class="p-1.5 rounded-lg bg-cardDark text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <div id="accountLoggedOutView" class="space-y-3">
-                <p class="text-xs text-slate-400 leading-relaxed">使用 Google 帳號一鍵登入或 Email 登入後，你的持股部位、損益平衡價設定與自選股將自動備份並同步至手機與電腦。</p>
+                <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2.5 text-[11px] text-amber-200 leading-relaxed">
+                    您目前尚未登入帳號。登入後，您新增的自選股、持股損益平衡價、券商折數與到價提醒皆會<strong>自動即時儲存</strong>至雲端。
+                </div>
                 <button onclick="handleGoogleSignIn()" class="w-full py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-2 shadow transition">
                     <svg class="w-4 h-4" viewBox="0 0 24 24">
                         <path fill="#4285F4" d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
@@ -717,14 +719,16 @@
                     <button onclick="handleSupabaseAuth('signin')" class="py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-bold text-xs">Email 登入</button>
                     <button onclick="handleSupabaseAuth('signup')" class="py-2.5 rounded-xl bg-cardDark hover:bg-slate-800 border border-borderDark text-slate-200 font-bold text-xs">註冊新帳號</button>
                 </div>
+                <button onclick="closeModal('accountModal')" class="w-full py-2 text-[11px] text-slate-400 hover:text-slate-200">暫不登入，先以訪客模式瀏覽</button>
             </div>
             <div id="accountLoggedInView" class="hidden space-y-3">
-                <div class="bg-cardDark p-3 rounded-xl border border-borderDark text-xs">
+                <div class="bg-cardDark p-3 rounded-xl border border-borderDark text-xs space-y-1">
                     <div class="text-slate-400">目前已登入同步帳號：</div>
-                    <div id="loggedUserEmail" class="font-mono font-bold text-indigo-300 mt-1">--</div>
+                    <div id="loggedUserEmail" class="font-mono font-bold text-indigo-300">--</div>
+                    <div id="cloudSyncStatusText" class="text-[11px] text-emerald-400 pt-1">● 所有變更已自動儲存至雲端</div>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="syncCloudDataNow()" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs">立即強制同步</button>
+                    <button onclick="syncCloudDataNow(true)" class="py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs">立即強制同步</button>
                     <button onclick="handleSupabaseSignOut()" class="py-2.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-xs">登出帳號</button>
                 </div>
             </div>
@@ -732,10 +736,9 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 核心 JavaScript 引擎（100% 對接 server.py 真實 API）                        -->
+    <!-- 核心 JavaScript 引擎                                                      -->
     <!-- ========================================================================= -->
     <script>
-        // ==================== 1. 動態全市場掃描池與基礎中文名稱對照 ====================
         const FALLBACK_NAMES = {
             'TSE': '加權指數', 'OTC': '櫃買指數', 'TXF': '台指近全',
             '2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電',
@@ -748,16 +751,15 @@
             '00929': '復華台灣科技優息', '00713': '元大台灣高息低波', '006208': '富邦台50'
         };
 
-        // 動態掃描池（server.py 的 /api/top5_scan 支援最多 20 檔一次平行多執行緒掃描）
         const DYNAMIC_SCAN_POOL = [
             '2330','2317','2454','2308','2382','3231','2303','3711',
             '2881','2882','2891','2886','2884','2603','2412',
             '0050','0056','00878','00919','00929'
         ];
 
-        // ==================== 2. 狀態管理與 LocalStorage ====================
+        // ==================== 1. 狀態初始化（自選股預設為空 []） ====================
         let currentStockCode = localStorage.getItem('tw_last_code') || '2330';
-        let watchlist = JSON.parse(localStorage.getItem('tw_watchlist') || '["2330","2317","00919","00878","2891"]');
+        let watchlist = JSON.parse(localStorage.getItem('tw_watchlist') || '[]');
         let holdings = JSON.parse(localStorage.getItem('tw_holdings_v2') || '[]');
         let priceAlerts = JSON.parse(localStorage.getItem('tw_alerts') || '[]');
         let brokerDiscount = parseFloat(localStorage.getItem('tw_broker_discount') || '2.8');
@@ -765,14 +767,55 @@
         let radarStrategy = 'balanced';
         let klinePeriod = 30;
         let currentTermTab = 'intraday';
-        let editUnitMode = 'lot';       // 'lot' (張) | 'share' (股)
-        let editCostMode = 'breakeven'; // 'breakeven' (損益平衡價) | 'raw' (純成交均價)
+        let editUnitMode = 'lot';
+        let editCostMode = 'breakeven';
 
         const quoteCache = {};
         const detailCache = {};
         const scanMetricsCache = {};
         let marketSnapshot = null;
         let intradayChartInstance = null;
+
+        // ==================== 2. 統一儲存與雲端自動同步中樞 ====================
+        let cloudSaveTimer = null;
+
+        function persistAllUserState(immediate = false) {
+            localStorage.setItem('tw_last_code', currentStockCode);
+            localStorage.setItem('tw_watchlist', JSON.stringify(watchlist));
+            localStorage.setItem('tw_holdings_v2', JSON.stringify(holdings));
+            localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
+            localStorage.setItem('tw_broker_discount', String(brokerDiscount));
+
+            if (!supabaseClient || !currentUser) return;
+            const statusEl = document.getElementById('cloudSyncStatusText');
+            if (statusEl) statusEl.textContent = '⏳ 正在自動儲存變更至雲端...';
+
+            clearTimeout(cloudSaveTimer);
+            const runUpsert = async () => {
+                try {
+                    const { error } = await supabaseClient.from('user_portfolios').upsert({
+                        user_id: currentUser.id,
+                        watchlist,
+                        holdings,
+                        alerts: priceAlerts,
+                        broker_discount: brokerDiscount,
+                        last_code: currentStockCode,
+                        updated_at: new Date().toISOString()
+                    });
+                    if (!error) {
+                        const nowStr = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                        if (statusEl) statusEl.textContent = `● 已自動儲存 (${nowStr})`;
+                    } else if (statusEl) {
+                        statusEl.textContent = '⚠️ 雲端儲存重試中，本機已備份';
+                    }
+                } catch (e) {
+                    if (statusEl) statusEl.textContent = '⚠️ 網路不穩，本機已安全備份';
+                }
+            };
+
+            if (immediate) runUpsert();
+            else cloudSaveTimer = setTimeout(runUpsert, 300);
+        }
 
         // ==================== 3. 格式化與基礎數學工具 ====================
         function fmtPrice(val) {
@@ -809,7 +852,7 @@
         // ==================== 4. 真實 API 對接層（對接 server.py） ====================
         async function fetchMarketData() {
             try {
-                const res = await fetch('/api/market');
+                const res = await fetch('/api/market', { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.status === 'ok') {
@@ -826,7 +869,7 @@
             const stockCodes = unique.filter(c => !['TSE', 'OTC', 'TXF'].includes(c));
             if (stockCodes.length > 0) {
                 try {
-                    const res = await fetch(`/api/quotes?codes=${encodeURIComponent(stockCodes.join(','))}`);
+                    const res = await fetch(`/api/quotes?codes=${encodeURIComponent(stockCodes.join(','))}`, { cache: 'no-store' });
                     if (res.ok) {
                         const data = await res.json();
                         if (data && data.quotes) {
@@ -872,7 +915,7 @@
             }
 
             try {
-                const res = await fetch(`/api/quote?code=${encodeURIComponent(upper)}`);
+                const res = await fetch(`/api/quote?code=${encodeURIComponent(upper)}`, { cache: 'no-store' });
                 if (res.ok) {
                     const q = await res.json();
                     if (q && q.status === 'ok' && q.price > 0) {
@@ -896,11 +939,11 @@
 
         async function fetchStockDetail(code) {
             const upper = String(code).toUpperCase().trim();
-            if (detailCache[upper] && (Date.now() - detailCache[upper]._ts < 60000)) {
+            if (detailCache[upper] && (Date.now() - detailCache[upper]._ts < 45000)) {
                 return detailCache[upper];
             }
             try {
-                const res = await fetch(`/api/detail?code=${encodeURIComponent(upper)}`);
+                const res = await fetch(`/api/detail?code=${encodeURIComponent(upper)}`, { cache: 'no-store' });
                 if (res.ok) {
                     const d = await res.json();
                     if (d && d.status === 'ok') {
@@ -917,7 +960,7 @@
             const target = Array.from(new Set(codes)).slice(0, 20);
             if (target.length === 0) return {};
             try {
-                const res = await fetch(`/api/top5_scan?codes=${encodeURIComponent(target.join(','))}`);
+                const res = await fetch(`/api/top5_scan?codes=${encodeURIComponent(target.join(','))}`, { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.status === 'ok' && data.details) {
@@ -929,7 +972,7 @@
             return scanMetricsCache;
         }
 
-        // ==================== 5. 四維度買進綜合評分引擎（對接真實 KD/RSI/支撐/殖利率） ====================
+        // ==================== 5. 四維度買進綜合評分引擎 ====================
         function evaluateStockSignal(code, quote, extra = {}) {
             const price = Number(quote.price || 0);
             const kVal = Number(extra.k ?? 50);
@@ -947,7 +990,6 @@
             if (!support) support = Number((price * 0.96).toFixed(2));
             if (!resistance) resistance = Number((price * 1.06).toFixed(2));
 
-            // 1. 技術超賣動能 (滿分 35)
             let techScore = 17;
             if (kVal <= 20 || rsi <= 30) techScore = 34;
             else if (kVal <= 30 || rsi <= 38) techScore = 29;
@@ -955,7 +997,6 @@
             else if (kVal >= 80) techScore = 8;
             else techScore = 15;
 
-            // 2. 支撐安全邊際 (滿分 25)
             const distToSupPct = support > 0 && price > 0 ? ((price - support) / support) * 100 : 4;
             let supScore = 12;
             if (distToSupPct <= 1.5) supScore = 24;
@@ -963,7 +1004,6 @@
             else if (distToSupPct <= 5.5) supScore = 14;
             else supScore = 8;
 
-            // 3. 基本面與殖利率保護 (滿分 25)
             const annualDiv = Number(extra.annualDiv ?? quote.annualDiv ?? 0);
             let yieldPct = Number(extra.yield ?? 0);
             if (!yieldPct && annualDiv > 0 && price > 0) {
@@ -975,7 +1015,6 @@
             else if (yieldPct >= 3.0) divScore = 15;
             else divScore = 10;
 
-            // 4. 量能與價格承接 (滿分 15)
             const vol = Number(quote.volume || 0);
             let volScore = vol >= 5000 ? 13 : (vol >= 1000 ? 10 : 8);
 
@@ -1011,7 +1050,7 @@
             };
         }
 
-        // ==================== 6. 持股精算核心（支援 張/股 + 損益平衡價雙模式） ====================
+        // ==================== 6. 持股精算核心 ====================
         function calcHoldingMetrics(h, currentPrice) {
             const totalShares = h.unitMode === 'share' ? Number(h.qty) : Number(h.qty) * 1000;
             const inputPrice = Number(h.costPrice);
@@ -1025,12 +1064,10 @@
             let netPnl = 0;
 
             if (costMode === 'breakeven') {
-                // 模式 A：損益平衡價（券商 App 顯示的含費成本，不再重複扣手續費）
                 totalCost = inputPrice * totalShares;
                 breakevenPrice = inputPrice;
                 netPnl = (currentPrice - inputPrice) * totalShares;
             } else {
-                // 模式 B：純成交均價（計入買進手續費 + 賣出手續費與證交稅）
                 const rawCost = inputPrice * totalShares;
                 const buyFee = Math.max(20, Math.round(rawCost * discountRate));
                 totalCost = rawCost + buyFee;
@@ -1044,7 +1081,7 @@
             return { totalShares, totalCost, marketValue, netPnl, pnlPct, breakevenPrice };
         }
 
-        // ==================== 7. 大盤三指數更新（對接 /api/market） ====================
+        // ==================== 7. 大盤三指數更新 ====================
         async function updateMarketIndices() {
             const mkt = await fetchMarketData();
             if (!mkt) return;
@@ -1080,7 +1117,7 @@
             }
         }
 
-        // ==================== 8. AI 自動化買點雷達（動態抓取最新收盤與評分排名） ====================
+        // ==================== 8. AI 自動化買點雷達 ====================
         function setRadarScope(scope) {
             radarScope = scope;
             document.getElementById('scope-all').className = scope === 'all'
@@ -1168,12 +1205,20 @@
             }).join('');
         }
 
-        // ==================== 9. 自選看盤清單渲染 ====================
+        // ==================== 9. 自選看盤清單渲染（預設為空） ====================
         async function renderWatchlist() {
             const container = document.getElementById('watchlistRows');
+            const badge = document.getElementById('watchlistCountBadge');
+            if (badge) badge.textContent = `${watchlist.length} 檔`;
             if (!container) return;
+
             if (watchlist.length === 0) {
-                container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">尚未加入任何自選股</div>`;
+                container.innerHTML = `
+                    <div class="p-5 text-center space-y-1.5">
+                        <p class="text-xs text-slate-400">自選清單目前為空</p>
+                        <p class="text-[11px] text-slate-500">可透過上方搜尋框或點擊個股頁「加自選」建立專屬看盤清單</p>
+                    </div>
+                `;
                 return;
             }
             await fetchQuotesBatch(watchlist);
@@ -1207,11 +1252,10 @@
             const idx = watchlist.indexOf(upper);
             if (idx >= 0) watchlist.splice(idx, 1);
             else watchlist.unshift(upper);
-            localStorage.setItem('tw_watchlist', JSON.stringify(watchlist));
+            persistAllUserState(true);
             updateWatchBtnUI(upper);
             renderWatchlist();
             renderRadarList();
-            syncCloudDataIfLoggedIn();
         }
 
         function updateWatchBtnUI(code) {
@@ -1222,8 +1266,13 @@
 
         // ==================== 10. 個股看盤終端與四維度評分拆解 ====================
         async function selectStock(code, autoSwitchMobile = false) {
+            const prevCode = currentStockCode;
             currentStockCode = String(code).toUpperCase().trim();
-            localStorage.setItem('tw_last_code', currentStockCode);
+            if (prevCode !== currentStockCode) {
+                persistAllUserState(false);
+            } else {
+                localStorage.setItem('tw_last_code', currentStockCode);
+            }
 
             if (autoSwitchMobile && window.innerWidth < 1024) {
                 switchMobileView('viewStockTerminal');
@@ -1260,6 +1309,8 @@
             const badgeEl = document.getElementById('termSignalBadge');
             badgeEl.textContent = sig.signalLabel;
             badgeEl.className = `text-[11px] px-2 py-0.5 rounded-md border font-bold ${sig.signalBadgeClass}`;
+
+            const isIndexCode = ['TSE', 'OTC', 'TXF'].includes(currentStockCode);
             const indText = fund.industry || q.industry || (isETF(currentStockCode) ? '指數型基金 ETF' : '台灣上市櫃');
             const chairText = fund.chairman || q.chairman || '';
             const bizText = fund.business || q.business || q.companyDesc || '台灣證券交易所 / 櫃買中心掛牌標的';
@@ -1272,7 +1323,22 @@
             } else {
                 chairEl.classList.add('hidden');
             }
-            document.getElementById('termStockSector').textContent = `主要業務：${bizText}`;
+
+            // 公開資訊觀測站公司年報連結（指數代碼隱藏，個股與ETF顯示）
+            const reportLinkEl = document.getElementById('metaAnnualReportLink');
+            if (reportLinkEl) {
+                if (isIndexCode) {
+                    reportLinkEl.classList.add('hidden');
+                } else {
+                    reportLinkEl.href = `https://doc.twse.com.tw/server-java/t57sb01?step=1&colorchg=1&co_id=${encodeURIComponent(currentStockCode)}`;
+                    reportLinkEl.classList.remove('hidden');
+                }
+            }
+
+            const sectorEl = document.getElementById('termStockSector');
+            sectorEl.textContent = `主要業務：${bizText}`;
+            sectorEl.className = 'text-xs text-slate-400 mt-1.5 truncate whitespace-nowrap cursor-pointer';
+
             document.getElementById('termQuoteSource').textContent = q.tradeDate ? `證交所報價 (${q.tradeDate})` : 'TWSE / TPEx 即時連線';
 
             const priceEl = document.getElementById('termPrice');
@@ -1291,7 +1357,6 @@
 
             updateWatchBtnUI(currentStockCode);
 
-            // 更新 AI 買賣點與四維度拆解
             document.getElementById('aiScoreBadge').textContent = `${sig.totalScore} 分`;
             document.getElementById('aiScoreBreakdownBar').innerHTML = `
                 <div class="bg-cardDark rounded-lg py-1.5 px-1 border border-borderDark">
@@ -1324,7 +1389,6 @@
                 }
             `;
 
-            // 個人持股診斷區塊
             const myHold = holdings.find(h => h.code === currentStockCode);
             const holdBtnLabel = document.getElementById('termHoldingBtnLabel');
             const personalBox = document.getElementById('personalStockAdvisoryBox');
@@ -1358,6 +1422,7 @@
             renderKlineCanvas(kline, sig);
             renderDividendTab(q, val, fund);
             renderWatchlist();
+            lucide.createIcons();
         }
 
         // ==================== 11. 分時走勢與真實五檔委買賣渲染 ====================
@@ -1440,7 +1505,6 @@
                 });
             }
 
-            // 真實 MIS 五檔委買賣（若為指數則隱藏）
             const bids = q.bidPrices || [];
             const bidVols = q.bidVols || [];
             const asks = q.askPrices || [];
@@ -1565,7 +1629,6 @@
                 ctx.fillRect(x - candleW / 2, topY, candleW, bodyH);
             });
 
-            // 繪製垂直查價線與水平收盤定位線
             if (hoverIdx >= 0 && hoverIdx < data.length) {
                 const hx = padL + hoverIdx * stepW + stepW / 2;
                 const hy = toY(activeBar.close);
@@ -1581,7 +1644,6 @@
                 ctx.stroke();
                 ctx.restore();
 
-                // 底部日期標籤
                 ctx.fillStyle = '#fbbf24';
                 ctx.fillRect(hx - 20, height - padB + 2, 40, 16);
                 ctx.fillStyle = '#090c10';
@@ -1664,7 +1726,7 @@
             }
         }
 
-        // ==================== 14. 我的持股決策中心（張/股 + 損益平衡價雙模式） ====================
+        // ==================== 14. 我的持股決策中心 ====================
         async function renderPortfolio() {
             const container = document.getElementById('portfolioListContainer');
             document.getElementById('portCountBadge').textContent = `${holdings.length} 檔`;
@@ -1822,33 +1884,31 @@
             if (idx >= 0) holdings[idx] = record;
             else holdings.push(record);
 
-            localStorage.setItem('tw_holdings_v2', JSON.stringify(holdings));
+            persistAllUserState(true);
             closeModal('holdingEditorModal');
             renderPortfolio();
             if (code === currentStockCode) selectStock(code, false);
-            syncCloudDataIfLoggedIn();
         }
 
         function deleteCurrentHolding() {
             const code = document.getElementById('editHoldCode').value.toUpperCase().trim();
             holdings = holdings.filter(h => h.code !== code);
-            localStorage.setItem('tw_holdings_v2', JSON.stringify(holdings));
+            persistAllUserState(true);
             closeModal('holdingEditorModal');
             renderPortfolio();
             if (code === currentStockCode) selectStock(code, false);
-            syncCloudDataIfLoggedIn();
         }
 
         function saveBrokerDiscount() {
             const val = parseFloat(document.getElementById('brokerDiscountInput').value);
             if (!isNaN(val) && val > 0) {
                 brokerDiscount = val;
-                localStorage.setItem('tw_broker_discount', String(val));
+                persistAllUserState(true);
                 renderPortfolio();
             }
         }
 
-        // ==================== 15. 全台股即時搜尋列（對接 server.py /api/search） ====================
+        // ==================== 15. 全台股即時搜尋列 ====================
         const searchInput = document.getElementById('globalSearchInput');
         const searchDropdown = document.getElementById('globalSearchDropdown');
         const searchClear = document.getElementById('globalSearchClear');
@@ -1928,16 +1988,15 @@
             if (!code || isNaN(target) || target <= 0) return;
 
             priceAlerts.push({ id: Date.now(), code, cond, target, triggered: false });
-            localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
+            persistAllUserState(true);
             document.getElementById('alertPriceInput').value = '';
             renderAlertList();
             updateAlertBadge();
-            syncCloudDataIfLoggedIn();
         }
 
         function removePriceAlert(id) {
             priceAlerts = priceAlerts.filter(a => a.id !== id);
-            localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
+            persistAllUserState(true);
             renderAlertList();
             updateAlertBadge();
         }
@@ -1964,6 +2023,7 @@
         }
 
         async function checkPriceAlertsTrigger() {
+            let changed = false;
             for (const a of priceAlerts) {
                 if (a.triggered) continue;
                 const q = await fetchSingleQuote(a.code);
@@ -1971,11 +2031,14 @@
                 const hit = (a.cond === 'lte' && q.price <= a.target) || (a.cond === 'gte' && q.price >= a.target);
                 if (hit) {
                     a.triggered = true;
-                    localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
+                    changed = true;
                     const banner = document.getElementById('livePushBanner');
                     document.getElementById('livePushBannerText').textContent = `${q.name} (${a.code}) 現價 ${fmtPrice(q.price)} 已觸及設定條件 ${fmtPrice(a.target)}！`;
                     banner.classList.remove('hidden');
                 }
+            }
+            if (changed) {
+                persistAllUserState(true);
             }
         }
 
@@ -2001,7 +2064,7 @@
             document.getElementById(id).classList.add('hidden');
         }
 
-        // ==================== 18. Supabase 雲端同步（對接 /api/config） ====================
+        // ==================== 18. Supabase 雲端同步（未登入或登出自動彈出登入視窗） ====================
         let supabaseClient = null;
         let currentUser = null;
 
@@ -2014,7 +2077,7 @@
                     .eq('user_id', currentUser.id)
                     .single();
                 if (!error && data) {
-                    if (Array.isArray(data.watchlist) && data.watchlist.length > 0) {
+                    if (Array.isArray(data.watchlist)) {
                         watchlist = data.watchlist;
                         localStorage.setItem('tw_watchlist', JSON.stringify(watchlist));
                     }
@@ -2026,10 +2089,23 @@
                         priceAlerts = data.alerts;
                         localStorage.setItem('tw_alerts', JSON.stringify(priceAlerts));
                     }
+                    if (data.broker_discount) {
+                        brokerDiscount = parseFloat(data.broker_discount);
+                        localStorage.setItem('tw_broker_discount', String(brokerDiscount));
+                        document.getElementById('brokerDiscountInput').value = brokerDiscount;
+                    }
+                    if (data.last_code) {
+                        currentStockCode = data.last_code;
+                        localStorage.setItem('tw_last_code', currentStockCode);
+                    }
                     updateAlertBadge();
                     await renderRadarList();
+                    await selectStock(currentStockCode, false);
                     await renderWatchlist();
                     await renderPortfolio();
+                } else if (error && error.code === 'PGRST116') {
+                    // 首次登入尚無雲端紀錄，將目前本機設定寫入雲端
+                    persistAllUserState(true);
                 }
             } catch (e) {}
         }
@@ -2045,7 +2121,10 @@
                             currentUser = session?.user || null;
                             updateAccountUI();
                             if (event === 'SIGNED_IN' && currentUser) {
+                                closeModal('accountModal');
                                 await loadCloudDataFromSupabase();
+                            } else if (event === 'SIGNED_OUT') {
+                                openAccountModal();
                             }
                         });
                         const { data } = await supabaseClient.auth.getUser();
@@ -2053,10 +2132,15 @@
                             currentUser = data.user;
                             updateAccountUI();
                             await loadCloudDataFromSupabase();
+                            return;
                         }
                     }
                 }
             } catch (e) {}
+
+            // 若未登入，開啟網頁時自動跳出登入視窗
+            updateAccountUI();
+            openAccountModal();
         }
 
         async function handleGoogleSignIn() {
@@ -2108,41 +2192,33 @@
             if (error) { alert(error.message); return; }
             currentUser = data.user;
             updateAccountUI();
-            await syncCloudDataNow();
+            closeModal('accountModal');
+            await loadCloudDataFromSupabase();
         }
 
         async function handleSupabaseSignOut() {
             if (supabaseClient) await supabaseClient.auth.signOut();
             currentUser = null;
             updateAccountUI();
-            closeModal('accountModal');
+            // 登出後保持登入視窗開啟，方便切換帳號或重新登入
+            openAccountModal();
         }
 
-        async function syncCloudDataNow() {
+        async function syncCloudDataNow(showAlert = false) {
             if (!supabaseClient || !currentUser) return;
             await supabaseClient.from('user_portfolios').upsert({
                 user_id: currentUser.id,
                 watchlist,
                 holdings,
                 alerts: priceAlerts,
+                broker_discount: brokerDiscount,
+                last_code: currentStockCode,
                 updated_at: new Date().toISOString()
             });
-            alert('雲端資料已同步完成！');
+            if (showAlert) alert('雲端資料已同步完成！');
         }
 
-        function syncCloudDataIfLoggedIn() {
-            if (supabaseClient && currentUser) {
-                supabaseClient.from('user_portfolios').upsert({
-                    user_id: currentUser.id,
-                    watchlist,
-                    holdings,
-                    alerts: priceAlerts,
-                    updated_at: new Date().toISOString()
-                });
-            }
-        }
-
-        // ==================== 19. 啟動初始化與手機防誤觸縮放 ====================
+        // ==================== 19. 啟動初始化與即時輪詢 ====================
         function hideSplashOverlay() {
             const splash = document.getElementById('appSplashOverlay');
             if (splash) splash.classList.add('splash-hidden');
@@ -2154,11 +2230,18 @@
             await updateMarketIndices();
             await renderRadarList();
             await selectStock(currentStockCode, false);
+            await renderWatchlist();
             await renderPortfolio();
             await checkPriceAlertsTrigger();
         }
 
-        // 防止手機雙擊與雙指捏合放大畫面
+        // 手機從背景切回前台時立即同步最新報價與登入狀態
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                manualRefreshAll();
+            }
+        });
+
         let lastTouchEnd = 0;
         document.addEventListener('touchend', function (event) {
             const now = Date.now();
@@ -2177,20 +2260,22 @@
             document.getElementById('brokerDiscountInput').value = brokerDiscount;
             updateAlertBadge();
 
-            // 確保 0.5 秒內關閉啟動封面，絕不卡死
             setTimeout(hideSplashOverlay, 500);
 
             await initSupabase();
             await updateMarketIndices();
             await renderRadarList();
             await selectStock(currentStockCode, false);
+            await renderWatchlist();
             await renderPortfolio();
             await checkPriceAlertsTrigger();
 
-            // 每 15 秒自動同步最新報價
+            // 每 15 秒全面同步最新報價（大盤、雷達、自選、目前個股、持股與到價推播）
             setInterval(async () => {
                 await updateMarketIndices();
+                await renderRadarList();
                 await selectStock(currentStockCode, false);
+                await renderWatchlist();
                 await renderPortfolio();
                 await checkPriceAlertsTrigger();
             }, 15000);
