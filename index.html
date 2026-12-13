@@ -926,9 +926,18 @@
                 alert('雲端驗證服務連線中，請確認已設定 SUPABASE_URL 與 SUPABASE_ANON_KEY。');
                 return;
             }
+            const oauthOptions = {
+                redirectTo: window.location.origin
+            };
+            // Google 登入時強制顯示帳號選擇清單，方便登出後切換不同 Gmail
+            if (provider === 'google') {
+                oauthOptions.queryParams = {
+                    prompt: 'select_account'
+                };
+            }
             const { error } = await supabaseClient.auth.signInWithOAuth({
                 provider,
-                options: { redirectTo: window.location.origin }
+                options: oauthOptions
             });
             if (error) alert(`第三方登入發生錯誤：${error.message}`);
         }
@@ -988,7 +997,19 @@
         }
 
         async function signOutCloudUser() {
-            if (supabaseClient) await supabaseClient.auth.signOut();
+            try {
+                if (supabaseClient) {
+                    await supabaseClient.auth.signOut({ scope: 'local' });
+                }
+                // 清除殘留的 Supabase 本地驗證憑證，確保下次登入為全新階段
+                Object.keys(localStorage).forEach(key => {
+                    if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
+                        localStorage.removeItem(key);
+                    }
+                });
+            } catch (e) {
+                console.warn('登出清理異常:', e);
+            }
             onUserLoggedOut();
         }
 
