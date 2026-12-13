@@ -1,6 +1,4 @@
-
-
-    <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-TW" class="dark">
 <head>
     <meta charset="UTF-8">
@@ -51,7 +49,9 @@
             touch-action: pan-x pan-y;
             -webkit-text-size-adjust: 100%;
             -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
         }
+        /* 防止手機點擊輸入框自動放大畫面 */
         input, select, textarea {
             font-size: 16px !important;
         }
@@ -256,7 +256,7 @@
                 <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-panelDark border border-borderDark rounded-xl shadow-2xl max-h-80 overflow-y-auto z-50 divide-y divide-borderDark/70"></div>
             </div>
 
-            <!-- AI 自動化買點雷達 -->
+            <!-- AI 自動化買點雷達（對接 server.py 真實報價與技術指標動態排名） -->
             <div class="bg-panelDark border border-borderDark rounded-2xl p-3.5 flex flex-col gap-2.5 shadow-md">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -266,7 +266,7 @@
                                 <h2 class="font-extrabold text-xs sm:text-sm text-white">AI 自動化買點雷達</h2>
                                 <button onclick="openScoreRuleModal()" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 hover:bg-slate-700 text-amber-300 border border-borderDark">評分標準?</button>
                             </div>
-                            <p id="radarScanStatus" class="text-[10px] text-slate-400">動態掃描 28 檔熱門股最新收盤評分中...</p>
+                            <p id="radarScanStatus" class="text-[10px] text-slate-400">正在向證交所同步最新收盤並動態洗牌...</p>
                         </div>
                     </div>
                     <div class="flex bg-cardDark p-0.5 rounded-lg border border-borderDark text-[10px] shrink-0">
@@ -306,7 +306,7 @@
                 <div class="flex items-center gap-2">
                     <span id="stickyStockName" class="font-extrabold text-white">台積電</span>
                     <span id="stickyStockCode" class="num-font text-amber-400 font-bold">2330</span>
-                    <span id="stickySignalBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">觀察買點</span>
+                    <span id="stickySignalBadge" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">評估中</span>
                 </div>
                 <div class="flex items-center gap-2 num-font font-extrabold">
                     <span id="stickyStockPrice" class="text-white">--</span>
@@ -323,7 +323,7 @@
                             <span id="termStockCode" class="num-font text-xs px-2 py-0.5 rounded-md bg-cardDark text-amber-400 font-bold border border-borderDark">2330</span>
                             <span id="termSignalBadge" class="text-[11px] px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">🟢 評估中</span>
                         </div>
-                        <p id="termStockSector" class="text-xs text-slate-400 mt-1">晶圓代工與AI先進製程</p>
+                        <p id="termStockSector" class="text-xs text-slate-400 mt-1">載入基本面與產業資料中...</p>
                     </div>
                     <div class="flex items-center gap-1.5 shrink-0">
                         <button onclick="openHoldingEditorModal(currentStockCode)" class="min-h-[36px] px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold flex items-center gap-1 transition shadow">
@@ -345,7 +345,7 @@
                         <span id="termPrice" class="num-font text-3xl sm:text-4xl font-black text-white">--</span>
                         <span id="termDiff" class="num-font text-sm sm:text-base font-bold text-slate-400">--</span>
                     </div>
-                    <div class="text-[11px] text-slate-400">證交所即時連線</div>
+                    <div id="termQuoteSource" class="text-[11px] text-slate-400">TWSE / TPEx 即時連線</div>
                 </div>
 
                 <div class="grid grid-cols-5 gap-1.5 mt-3 pt-2.5 border-t border-borderDark/80 text-center">
@@ -436,7 +436,7 @@
                             <button onclick="setKlinePeriod(60)" id="kp-60" class="kp-btn min-h-[30px] px-2.5 py-1 rounded-lg text-xs bg-cardDark text-slate-300">60日K</button>
                             <button onclick="setKlinePeriod(90)" id="kp-90" class="kp-btn min-h-[30px] px-2.5 py-1 rounded-lg text-xs bg-cardDark text-slate-300">90日K</button>
                         </div>
-                        <span class="text-[10px] text-emerald-400 font-medium">● 證交所日K與成交量</span>
+                        <span class="text-[10px] text-emerald-400 font-medium">● 證交所日K與技術指標</span>
                     </div>
                     <div class="bg-cardDark/80 px-2.5 py-1.5 rounded-xl flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
                         <span>日 <strong id="hkDate" class="num-font text-amber-400">--/--</strong></span>
@@ -462,7 +462,7 @@
                             <div id="divYieldPct" class="num-font text-sm font-black text-emerald-400 mt-0.5">--%</div>
                         </div>
                         <div class="bg-cardDark rounded-xl p-2.5 border border-borderDark">
-                            <div class="text-[10px] text-slate-400">配息頻率</div>
+                            <div class="text-[10px] text-slate-400">配息頻率 / PE</div>
                             <div id="divFreqText" class="text-xs font-extrabold text-white mt-1">--</div>
                         </div>
                     </div>
@@ -486,7 +486,6 @@
         <!-- 視圖 3（右欄 col-span-3）：我的持股總覽（張/股切換 + 損益平衡價雙模式）     -->
         <!-- ========================================================================= -->
         <section id="viewPortfolio" class="app-tab-view mobile-view-hidden px-3 lg:p-0 lg:col-span-3 flex flex-col gap-3">
-            <!-- 資產總覽卡 -->
             <div class="bg-panelDark border border-borderDark rounded-2xl p-3.5 sm:p-4 space-y-3 shadow-md">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -522,7 +521,7 @@
 
                 <!-- 券商手續費折數設定（用於純成交均價模式 & 加碼攤平試算） -->
                 <div class="flex items-center justify-between text-xs bg-cardDark/60 px-3 py-2 rounded-xl border border-borderDark">
-                    <span class="text-slate-400">券商電子下單折數</span>
+                    <span class="text-slate-400">券商電子折數 (純均價/攤平用)</span>
                     <div class="flex items-center gap-1.5">
                         <input type="number" id="brokerDiscountInput" value="2.8" min="0.1" max="10" step="0.1" onchange="saveBrokerDiscount()" class="w-16 bg-panelDark border border-borderDark rounded-lg px-2 py-1 num-font text-right text-amber-400 font-bold">
                         <span class="text-slate-300">折</span>
@@ -604,7 +603,7 @@
                     </div>
                     <input type="number" id="editHoldPrice" step="0.01" min="0.01" placeholder="輸入券商 App 顯示的成本/損益平衡價" class="w-full bg-cardDark border border-borderDark focus:border-amber-400 rounded-xl px-3 py-2 text-white num-font font-bold outline-none">
                     <p id="editHoldCostHint" class="text-[11px] text-emerald-300/90 mt-1 leading-relaxed">
-                        ✅ <strong>模式 A（損益平衡價）</strong>：直接採用券商 App 顯示的「損益平衡價 / 含費成本」，系統不重複扣買進手續費，與券商帳面損益 1 元不差。
+                        ✅ <strong>模式 A（損益平衡價）</strong>：直接採用券商 App 顯示的「損益平衡價 / 含費成本」，系統不重複扣買進手續費，與券商帳面損益 1 元不差（手續費折數僅用於未來攤平試算）。
                     </p>
                 </div>
 
@@ -636,19 +635,19 @@
             <div class="space-y-2.5 text-xs text-slate-300 leading-relaxed">
                 <div class="bg-cardDark p-3 rounded-xl border border-borderDark">
                     <div class="font-bold text-emerald-400 mb-1">1. 技術超賣動能（佔 35 分）</div>
-                    <p>即時計算日 KD(9,3,3) 與 RSI(14)。當 K 值低於 25 或 RSI 低於 35 進入超賣區時給予高分，捕捉波段低點反彈契機。</p>
+                    <p>由後端即時計算真實日 KD(9,3,3) 與 RSI(14)。當 K 值低於 25 或 RSI 低於 35 進入超賣區時給予高分，捕捉波段低點反彈契機。</p>
                 </div>
                 <div class="bg-cardDark p-3 rounded-xl border border-borderDark">
                     <div class="font-bold text-amber-400 mb-1">2. 支撐位安全邊際（佔 25 分）</div>
-                    <p>比對現價與近 20 日波段第一支撐位距離。現價越貼近支撐（誤差 ≤ 1.5%）且未破底，停損空間小、分數越高。</p>
+                    <p>比對最新收盤/盤中價與近 30 日波段第一支撐位距離。現價越貼近支撐（誤差 ≤ 1.5%）且未破底，停損空間小、分數越高。</p>
                 </div>
                 <div class="bg-cardDark p-3 rounded-xl border border-borderDark">
                     <div class="font-bold text-indigo-400 mb-1">3. 基本面與殖利率保護（佔 25 分）</div>
-                    <p>依據近四季現金股利換算即時殖利率（如高股息 ETF 或金融股殖利率 > 5%），提供下檔殖利率護城河加分。</p>
+                    <p>依據證交所公開現金股利換算即時殖利率（如高股息 ETF 或金融股殖利率 > 5%），提供下檔殖利率護城河加分。</p>
                 </div>
                 <div class="bg-cardDark p-3 rounded-xl border border-borderDark">
                     <div class="font-bold text-rose-400 mb-1">4. 量能與多空承接（佔 15 分）</div>
-                    <p>評估當日量價結構與均線位置，確認非無量陰跌，具備買盤承接力道。</p>
+                    <p>評估當日成交量與均線結構，確認非無量陰跌，具備買盤承接力道。</p>
                 </div>
             </div>
             <button onclick="closeModal('scoreRuleModal')" class="w-full py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs">我瞭解了</button>
@@ -715,48 +714,27 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- 核心 JavaScript 引擎                                                      -->
+    <!-- 核心 JavaScript 引擎（100% 對接 server.py 真實 API）                        -->
     <!-- ========================================================================= -->
     <script>
-        // ==================== 1. 全台股 28 檔動態雷達掃描池 + 基礎資料庫 ====================
-        const STOCK_META = {
-            'TSE':  { name: '加權指數', sector: '台灣證券交易所大盤', div: 0, freq: '指數', base: 23150 },
-            'OTC':  { name: '櫃買指數', sector: '證券櫃檯買賣中心', div: 0, freq: '指數', base: 264.5 },
-            'TXF':  { name: '台指近全', sector: '台灣期貨交易所台指期', div: 0, freq: '期貨', base: 23180 },
-            '2330': { name: '台積電', sector: '晶圓代工與AI先進製程', div: 16.0, freq: '季配息', base: 1065 },
-            '2317': { name: '鴻海', sector: 'AI伺服器與電子代工龍頭', div: 5.4, freq: '年配息', base: 214 },
-            '2454': { name: '聯發科', sector: '手機與邊緣AI晶片設計', div: 55.0, freq: '半年配', base: 1385 },
-            '2308': { name: '台達電', sector: 'AI電源管理與散熱系統', div: 9.84, freq: '年配息', base: 398 },
-            '2382': { name: '廣達', sector: 'AI雲端伺服器代工', div: 9.0, freq: '年配息', base: 292 },
-            '3231': { name: '緯創', sector: 'AI GPU基板與伺服器', div: 2.6, freq: '年配息', base: 116 },
-            '6669': { name: '緯穎', sector: '雲端資料中心整機櫃', div: 42.0, freq: '年配息', base: 2280 },
-            '2357': { name: '華碩', sector: 'AI PC與顯示卡品牌', div: 17.0, freq: '年配息', base: 615 },
-            '3017': { name: '奇鋐', sector: 'AI伺服器液冷散熱模組', div: 6.9, freq: '年配息', base: 645 },
-            '3008': { name: '大立光', sector: '高階手機光學鏡頭', div: 67.5, freq: '半年配', base: 2540 },
-            '2303': { name: '聯電', sector: '成熟製程晶圓代工', div: 3.0, freq: '年配息', base: 46.8 },
-            '3711': { name: '日月光投控', sector: '先進封裝CoWoS供應鏈', div: 5.2, freq: '年配息', base: 162 },
-            '2881': { name: '富邦金', sector: '壽險與銀行金控龍頭', div: 2.5, freq: '年配息', base: 91.5 },
-            '2882': { name: '國泰金', sector: '大型壽險銀行金控', div: 2.0, freq: '年配息', base: 68.4 },
-            '2891': { name: '中信金', sector: '消金與財富管理金控', div: 1.8, freq: '年配息', base: 37.8 },
-            '2886': { name: '兆豐金', sector: '官股外匯與企金龍頭', div: 1.5, freq: '年配息', base: 39.6 },
-            '2884': { name: '玉山金', sector: '數位金融與消金金控', div: 1.2, freq: '年配息', base: 27.9 },
-            '2892': { name: '第一金', sector: '穩健官股金控', div: 0.85, freq: '年配息', base: 27.4 },
-            '2603': { name: '長榮', sector: '全球貨櫃航運龍頭', div: 10.0, freq: '年配息', base: 218 },
-            '2609': { name: '陽明', sector: '貨櫃航運高息概念', div: 2.0, freq: '年配息', base: 72.5 },
-            '2412': { name: '中華電', sector: '電信龍頭與防禦定存股', div: 4.76, freq: '年配息', base: 124.5 },
-            '0050': { name: '元大台灣50', sector: '追蹤台灣前50大權值股ETF', div: 4.0, freq: '半年配', base: 196.5 },
-            '0056': { name: '元大高股息', sector: '台灣高股息代表性ETF', div: 3.63, freq: '季配息', base: 37.2 },
-            '00878': { name: '國泰永續高股息', sector: 'ESG高股息人氣ETF', div: 2.01, freq: '季配息', base: 22.65 },
-            '00919': { name: '群益台灣精選高息', sector: '高息殖利率精選ETF', div: 2.8, freq: '季配息', base: 23.85 },
-            '00929': { name: '復華台灣科技優息', sector: '月配息科技高股息ETF', div: 1.56, freq: '月配息', base: 18.45 },
-            '00713': { name: '元大台灣高息低波', sector: '低波動高股息防禦ETF', div: 5.4, freq: '季配息', base: 54.8 },
-            '006208': { name: '富邦台50', sector: '低內扣市值型權值ETF', div: 2.35, freq: '半年配', base: 113.2 }
+        // ==================== 1. 動態全市場掃描池與基礎中文名稱對照 ====================
+        const FALLBACK_NAMES = {
+            'TSE': '加權指數', 'OTC': '櫃買指數', 'TXF': '台指近全',
+            '2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電',
+            '2382': '廣達', '3231': '緯創', '6669': '緯穎', '2357': '華碩',
+            '3017': '奇鋐', '3008': '大立光', '2303': '聯電', '3711': '日月光投控',
+            '2881': '富邦金', '2882': '國泰金', '2891': '中信金', '2886': '兆豐金',
+            '2884': '玉山金', '2892': '第一金', '2603': '長榮', '2609': '陽明',
+            '2412': '中華電', '0050': '元大台灣50', '0056': '元大高股息',
+            '00878': '國泰永續高股息', '00919': '群益台灣精選高息',
+            '00929': '復華台灣科技優息', '00713': '元大台灣高息低波', '006208': '富邦台50'
         };
 
-        const RADAR_POOL_CODES = [
-            '2330','2317','2454','2308','2382','3231','6669','2357','3017','3008',
-            '2303','3711','2881','2882','2891','2886','2884','2892','2603','2609',
-            '2412','0050','0056','00878','00919','00929','00713','006208'
+        // 動態掃描池（server.py 的 /api/top5_scan 支援最多 20 檔一次平行多執行緒掃描）
+        const DYNAMIC_SCAN_POOL = [
+            '2330','2317','2454','2308','2382','3231','2303','3711',
+            '2881','2882','2891','2886','2884','2603','2412',
+            '0050','0056','00878','00919','00929'
         ];
 
         // ==================== 2. 狀態管理與 LocalStorage ====================
@@ -773,12 +751,14 @@
         let editCostMode = 'breakeven'; // 'breakeven' (損益平衡價) | 'raw' (純成交均價)
 
         const quoteCache = {};
-        const klineCache = {};
+        const detailCache = {};
+        const scanMetricsCache = {};
+        let marketSnapshot = null;
         let intradayChartInstance = null;
 
         // ==================== 3. 格式化與基礎數學工具 ====================
         function fmtPrice(val) {
-            if (val === null || val === undefined || isNaN(val)) return '--';
+            if (val === null || val === undefined || isNaN(val) || Number(val) === 0) return '--';
             const n = Number(val);
             if (n >= 1000) return n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 1 });
             if (n >= 100) return n.toFixed(1);
@@ -808,157 +788,178 @@
             return `${arrow} ${sign}${fmtPrice(diff)} (${sign}${Number(pct).toFixed(2)}%)`;
         }
 
-        // ==================== 4. 真實行情 API 抓取與備援演算法 ====================
-        function generateDeterministicSeries(code, basePrice, days = 90) {
-            let seed = 0;
-            for (let i = 0; i < code.length; i++) seed = (seed * 31 + code.charCodeAt(i)) % 100000;
-            const rand = () => {
-                seed = (seed * 1664525 + 1013904223) % 4294967296;
-                return seed / 4294967296;
-            };
-            const list = [];
-            let price = basePrice * (0.94 + rand() * 0.08);
-            const now = new Date();
-            for (let d = days; d >= 0; d--) {
-                const dt = new Date(now.getTime() - d * 86400000);
-                if (dt.getDay() === 0 || dt.getDay() === 6) continue;
-                const changePct = (rand() - 0.492) * 0.032;
-                const open = price;
-                const close = d === 0 ? basePrice : Number((open * (1 + changePct)).toFixed(2));
-                const high = Number((Math.max(open, close) * (1 + rand() * 0.012)).toFixed(2));
-                const low = Number((Math.min(open, close) * (1 - rand() * 0.012)).toFixed(2));
-                const vol = Math.round(3500 + rand() * 38000);
-                list.push({
-                    date: `${String(dt.getMonth() + 1).padStart(2, '0')}/${String(dt.getDate()).padStart(2, '0')}`,
-                    open, high, low, close, vol
-                });
-                price = close;
-            }
-            return list;
+        // ==================== 4. 真實 API 對接層（對接 server.py） ====================
+        async function fetchMarketData() {
+            try {
+                const res = await fetch('/api/market');
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.status === 'ok') {
+                        marketSnapshot = data;
+                        return data;
+                    }
+                }
+            } catch (e) {}
+            return marketSnapshot;
         }
 
-        async function fetchStockQuote(code) {
+        async function fetchQuotesBatch(codes) {
+            const unique = Array.from(new Set(codes.map(c => String(c).toUpperCase().trim()).filter(Boolean)));
+            const stockCodes = unique.filter(c => !['TSE', 'OTC', 'TXF'].includes(c));
+            if (stockCodes.length > 0) {
+                try {
+                    const res = await fetch(`/api/quotes?codes=${encodeURIComponent(stockCodes.join(','))}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.quotes) {
+                            Object.entries(data.quotes).forEach(([c, q]) => {
+                                const prev = Number(q.prevClose || q.price || 0);
+                                const price = Number(q.price || prev);
+                                const diff = Number((price - prev).toFixed(2));
+                                const pct = prev > 0 ? Number(((diff / prev) * 100).toFixed(2)) : 0;
+                                quoteCache[c] = { ...q, price, prevClose: prev, diff, pct, _ts: Date.now() };
+                            });
+                        }
+                    }
+                } catch (e) {}
+            }
+            return quoteCache;
+        }
+
+        async function fetchSingleQuote(code) {
             const upper = String(code).toUpperCase().trim();
-            if (quoteCache[upper] && (Date.now() - quoteCache[upper]._ts < 12000)) {
+            if (['TSE', 'OTC', 'TXF'].includes(upper)) {
+                const mkt = await fetchMarketData();
+                if (mkt) {
+                    const key = upper.toLowerCase();
+                    const obj = mkt[key] || { price: 0, prevClose: 0, diff: 0, pct: 0 };
+                    return {
+                        code: upper,
+                        name: FALLBACK_NAMES[upper] || upper,
+                        price: obj.price,
+                        prevClose: obj.prevClose,
+                        open: obj.open || obj.price,
+                        high: obj.high || obj.price,
+                        low: obj.low || obj.price,
+                        diff: obj.diff,
+                        pct: obj.pct,
+                        volume: 0,
+                        industry: upper === 'TXF' ? `台指期貨 (${obj.session || '期交所'})` : '台灣大盤指數'
+                    };
+                }
+            }
+
+            if (quoteCache[upper] && (Date.now() - quoteCache[upper]._ts < 4500)) {
                 return quoteCache[upper];
             }
+
             try {
-                const res = await fetch(`/api/quote/${encodeURIComponent(upper)}`);
+                const res = await fetch(`/api/quote?code=${encodeURIComponent(upper)}`);
                 if (res.ok) {
-                    const data = await res.json();
-                    if (data && data.price > 0) {
-                        data._ts = Date.now();
-                        quoteCache[upper] = data;
-                        if (!STOCK_META[upper]) {
-                            STOCK_META[upper] = { name: data.name || upper, sector: '台灣上市櫃標的', div: 0, freq: '依公告', base: data.price };
-                        }
-                        return data;
+                    const q = await res.json();
+                    if (q && q.status === 'ok' && q.price > 0) {
+                        const prev = Number(q.prevClose || q.price);
+                        const price = Number(q.price);
+                        const diff = Number((price - prev).toFixed(2));
+                        const pct = prev > 0 ? Number(((diff / prev) * 100).toFixed(2)) : 0;
+                        const norm = { ...q, price, prevClose: prev, diff, pct, _ts: Date.now() };
+                        quoteCache[upper] = norm;
+                        return norm;
                     }
                 }
             } catch (e) {}
 
-            // 本地備援模型（若後端無回應時確保介面完整運作）
-            const meta = STOCK_META[upper] || { name: upper, sector: '台灣上市櫃個股', div: 1.5, freq: '年配息', base: 55.0 };
-            const series = generateDeterministicSeries(upper, meta.base, 65);
-            const last = series[series.length - 1];
-            const prev = series[series.length - 2] || last;
-            const diff = Number((last.close - prev.close).toFixed(2));
-            const pct = prev.close ? Number(((diff / prev.close) * 100).toFixed(2)) : 0;
-            const fallback = {
+            return quoteCache[upper] || {
                 code: upper,
-                name: meta.name,
-                price: last.close,
-                open: last.open,
-                high: last.high,
-                low: last.low,
-                prevClose: prev.close,
-                diff,
-                pct,
-                volume: last.vol,
-                _ts: Date.now()
+                name: FALLBACK_NAMES[upper] || upper,
+                price: 0, prevClose: 0, open: 0, high: 0, low: 0, diff: 0, pct: 0, volume: 0
             };
-            quoteCache[upper] = fallback;
-            klineCache[upper] = series;
-            return fallback;
         }
 
-        async function fetchStockKline(code) {
+        async function fetchStockDetail(code) {
             const upper = String(code).toUpperCase().trim();
-            if (klineCache[upper] && klineCache[upper].length >= 30) {
-                return klineCache[upper];
+            if (detailCache[upper] && (Date.now() - detailCache[upper]._ts < 60000)) {
+                return detailCache[upper];
             }
             try {
-                const res = await fetch(`/api/kline/${encodeURIComponent(upper)}?days=95`);
+                const res = await fetch(`/api/detail?code=${encodeURIComponent(upper)}`);
                 if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data) && data.length > 10) {
-                        klineCache[upper] = data;
-                        return data;
+                    const d = await res.json();
+                    if (d && d.status === 'ok') {
+                        d._ts = Date.now();
+                        detailCache[upper] = d;
+                        return d;
                     }
                 }
             } catch (e) {}
-            const meta = STOCK_META[upper] || { base: 60 };
-            const series = generateDeterministicSeries(upper, meta.base, 95);
-            klineCache[upper] = series;
-            return series;
+            return detailCache[upper] || { kline: [], technical: { k: 50, d: 50, rsi: 50 }, valuation: {}, fundamental: {}, intraday: { labels: [], prices: [] } };
         }
 
-        // ==================== 5. 四維度買進綜合評分引擎 ====================
-        function evaluateStockSignal(code, quote, klines) {
-            const meta = STOCK_META[code] || { div: 0, sector: '台股標的' };
-            const price = quote.price || meta.base || 50;
-            const series = (klines && klines.length >= 15) ? klines : generateDeterministicSeries(code, price, 60);
-            const recent20 = series.slice(-20);
-            const closes = recent20.map(k => k.close);
-            const lows = recent20.map(k => k.low);
-            const highs = recent20.map(k => k.high);
+        async function fetchTop5ScanDetails(codes) {
+            const target = Array.from(new Set(codes)).slice(0, 20);
+            if (target.length === 0) return {};
+            try {
+                const res = await fetch(`/api/top5_scan?codes=${encodeURIComponent(target.join(','))}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && data.status === 'ok' && data.details) {
+                        Object.assign(scanMetricsCache, data.details);
+                        return data.details;
+                    }
+                }
+            } catch (e) {}
+            return scanMetricsCache;
+        }
 
-            const support = Math.min(...lows);
-            const resistance = Math.max(...highs);
+        // ==================== 5. 四維度買進綜合評分引擎（對接真實 KD/RSI/支撐/殖利率） ====================
+        function evaluateStockSignal(code, quote, extra = {}) {
+            const price = Number(quote.price || 0);
+            const kVal = Number(extra.k ?? 50);
+            const dVal = Number(extra.d ?? 50);
+            const rsi = Number(extra.rsi ?? 50);
 
-            // 計算簡易 KD(9) 與 RSI(14)
-            const last9 = series.slice(-9);
-            const low9 = Math.min(...last9.map(k => k.low));
-            const high9 = Math.max(...last9.map(k => k.high));
-            const rsv = (high9 === low9) ? 50 : ((price - low9) / (high9 - low9)) * 100;
-            const kVal = Math.round(rsv * 0.65 + 35 * 0.35);
-            const dVal = Math.round(kVal * 0.6 + 40 * 0.4);
-
-            let gains = 0, losses = 0;
-            for (let i = 1; i < closes.length; i++) {
-                const chg = closes[i] - closes[i - 1];
-                if (chg >= 0) gains += chg; else losses -= chg;
+            const kline = extra.kline || [];
+            let support = Number(extra.min30 || 0);
+            let resistance = Number(extra.max30 || 0);
+            if ((!support || !resistance) && kline.length > 0) {
+                const recent = kline.slice(-30);
+                support = Math.min(...recent.map(b => b.low));
+                resistance = Math.max(...recent.map(b => b.high));
             }
-            const rsi = losses === 0 ? 80 : Math.round(100 - (100 / (1 + (gains / losses))));
+            if (!support) support = Number((price * 0.96).toFixed(2));
+            if (!resistance) resistance = Number((price * 1.06).toFixed(2));
 
             // 1. 技術超賣動能 (滿分 35)
-            let techScore = 18;
-            if (kVal <= 20) techScore = 34;
-            else if (kVal <= 30) techScore = 29;
-            else if (kVal <= 45) techScore = 23;
+            let techScore = 17;
+            if (kVal <= 20 || rsi <= 30) techScore = 34;
+            else if (kVal <= 30 || rsi <= 38) techScore = 29;
+            else if (kVal <= 45) techScore = 22;
             else if (kVal >= 80) techScore = 8;
             else techScore = 15;
 
             // 2. 支撐安全邊際 (滿分 25)
-            const distToSupPct = support > 0 ? ((price - support) / support) * 100 : 5;
+            const distToSupPct = support > 0 && price > 0 ? ((price - support) / support) * 100 : 4;
             let supScore = 12;
-            if (distToSupPct <= 1.2) supScore = 24;
-            else if (distToSupPct <= 2.8) supScore = 20;
-            else if (distToSupPct <= 5.0) supScore = 14;
+            if (distToSupPct <= 1.5) supScore = 24;
+            else if (distToSupPct <= 3.0) supScore = 20;
+            else if (distToSupPct <= 5.5) supScore = 14;
             else supScore = 8;
 
             // 3. 基本面與殖利率保護 (滿分 25)
-            const yieldPct = price > 0 ? ((meta.div || 0) / price) * 100 : 0;
+            const annualDiv = Number(extra.annualDiv ?? quote.annualDiv ?? 0);
+            let yieldPct = Number(extra.yield ?? 0);
+            if (!yieldPct && annualDiv > 0 && price > 0) {
+                yieldPct = (annualDiv / price) * 100;
+            }
             let divScore = 10;
             if (yieldPct >= 6.5) divScore = 24;
             else if (yieldPct >= 4.5) divScore = 20;
             else if (yieldPct >= 3.0) divScore = 15;
             else divScore = 10;
 
-            // 4. 量能籌碼承接 (滿分 15)
-            const avgVol = recent20.reduce((s, k) => s + (k.vol || 0), 0) / recent20.length;
-            const volRatio = avgVol > 0 ? (quote.volume || avgVol) / avgVol : 1;
-            let volScore = volRatio >= 1.1 ? 13 : (volRatio >= 0.7 ? 10 : 7);
+            // 4. 量能與價格承接 (滿分 15)
+            const vol = Number(quote.volume || 0);
+            let volScore = vol >= 5000 ? 13 : (vol >= 1000 ? 10 : 8);
 
             const totalScore = Math.min(98, Math.max(25, techScore + supScore + divScore + volScore));
 
@@ -970,111 +971,96 @@
             let signalBadgeClass = 'bg-amber-500/20 text-amber-300 border-amber-500/30';
             let reasonShort = `貼近支撐 ${fmtPrice(support)} · KD(${kVal})`;
 
-            if (totalScore >= 76) {
+            if (totalScore >= 75) {
                 signalLabel = '🟢 絕佳買點區';
                 signalBadgeClass = 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
                 reasonShort = `技術KD(${kVal})低檔 + 貼近支撐 ${fmtPrice(support)}`;
-            } else if (totalScore >= 64) {
+            } else if (totalScore >= 62) {
                 signalLabel = '🟢 分批布局區';
                 signalBadgeClass = 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
-                reasonShort = yieldPct >= 5 ? `殖利率 ${yieldPct.toFixed(1)}% 護城河 + 支撐穩健` : `回測支撐 ${fmtPrice(support)} 具安全邊際`;
-            } else if (kVal >= 80 || price >= resistance * 0.99) {
+                reasonShort = yieldPct >= 4.5 ? `殖利率 ${yieldPct.toFixed(1)}% 護城河 + 支撐穩健` : `回測支撐 ${fmtPrice(support)} 具安全邊際`;
+            } else if (kVal >= 80 || (resistance > 0 && price >= resistance * 0.99)) {
                 signalLabel = '🔴 高檔過熱警戒';
                 signalBadgeClass = 'bg-rose-500/20 text-rose-300 border-rose-500/30';
                 reasonShort = `KD(${kVal})偏高 · 逼近壓力 ${fmtPrice(resistance)}`;
             }
 
             return {
-                totalScore,
-                techScore,
-                supScore,
-                divScore,
-                volScore,
-                kVal,
-                dVal,
-                rsi,
-                yieldPct,
-                support,
-                resistance,
-                buyLow,
-                buyHigh,
-                sellTarget,
-                signalLabel,
-                signalBadgeClass,
-                reasonShort
+                totalScore, techScore, supScore, divScore, volScore,
+                kVal, dVal, rsi, yieldPct, annualDiv,
+                support, resistance, buyLow, buyHigh, sellTarget,
+                signalLabel, signalBadgeClass, reasonShort
             };
         }
 
         // ==================== 6. 持股精算核心（支援 張/股 + 損益平衡價雙模式） ====================
         function calcHoldingMetrics(h, currentPrice) {
-            // 統一轉換為總股數
             const totalShares = h.unitMode === 'share' ? Number(h.qty) : Number(h.qty) * 1000;
             const inputPrice = Number(h.costPrice);
-            const costMode = h.costMode || 'breakeven'; // 'breakeven' | 'raw'
+            const costMode = h.costMode || 'breakeven';
             const discountRate = (brokerDiscount / 10) * 0.001425;
             const taxRate = isETF(h.code) ? 0.001 : 0.003;
 
             let totalCost = 0;
             let breakevenPrice = inputPrice;
-            let netValue = currentPrice * totalShares;
+            const marketValue = currentPrice * totalShares;
             let netPnl = 0;
 
             if (costMode === 'breakeven') {
-                // 模式 A：使用者輸入券商 App 顯示的「損益平衡價 / 含費成本價」，不重複扣買進手續費
+                // 模式 A：損益平衡價（券商 App 顯示的含費成本，不再重複扣手續費）
                 totalCost = inputPrice * totalShares;
                 breakevenPrice = inputPrice;
                 netPnl = (currentPrice - inputPrice) * totalShares;
             } else {
-                // 模式 B：純成交均價，計入買進手續費與預估賣出手續費+證交稅
+                // 模式 B：純成交均價（計入買進手續費 + 賣出手續費與證交稅）
                 const rawCost = inputPrice * totalShares;
                 const buyFee = Math.max(20, Math.round(rawCost * discountRate));
                 totalCost = rawCost + buyFee;
-                const sellFee = Math.max(20, Math.round(netValue * discountRate));
-                const sellTax = Math.round(netValue * taxRate);
-                netPnl = (netValue - sellFee - sellTax) - totalCost;
+                const sellFee = Math.max(20, Math.round(marketValue * discountRate));
+                const sellTax = Math.round(marketValue * taxRate);
+                netPnl = (marketValue - sellFee - sellTax) - totalCost;
                 breakevenPrice = totalShares > 0 ? (totalCost / totalShares) / (1 - discountRate - taxRate) : inputPrice;
             }
 
             const pnlPct = totalCost > 0 ? (netPnl / totalCost) * 100 : 0;
-            return {
-                totalShares,
-                totalCost,
-                marketValue: netValue,
-                netPnl,
-                pnlPct,
-                breakevenPrice
-            };
+            return { totalShares, totalCost, marketValue, netPnl, pnlPct, breakevenPrice };
         }
 
-        // ==================== 7. 大盤三指數更新 ====================
+        // ==================== 7. 大盤三指數更新（對接 /api/market） ====================
         async function updateMarketIndices() {
+            const mkt = await fetchMarketData();
+            if (!mkt) return;
+
+            document.getElementById('marketDateBadge').textContent = mkt.tradeDate || '--/--';
             const now = new Date();
-            document.getElementById('marketDateBadge').textContent = `${now.getMonth() + 1}/${now.getDate()}`;
             const hour = now.getHours();
             const isDayOpen = (now.getDay() >= 1 && now.getDay() <= 5 && hour >= 9 && hour < 14);
             document.getElementById('marketDot').className = `w-2 h-2 rounded-full shrink-0 ${isDayOpen ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`;
-            document.getElementById('marketStatusLabel').textContent = isDayOpen ? '台股盤中即時報價同步中' : '最新收盤報價 · AI 盤後策略就緒';
+            document.getElementById('marketStatusLabel').textContent = isDayOpen
+                ? `證交所即時報價中 (${mkt.tradeDate})`
+                : `最新收盤資料 (${mkt.tradeDate}) · AI 策略已更新`;
 
-            const pairs = [
-                { code: 'TSE', pId: 'idxTsePrice', dId: 'idxTseDiff' },
-                { code: 'OTC', pId: 'idxOtcPrice', dId: 'idxOtcDiff' },
-                { code: 'TXF', pId: 'idxTxfPrice', dId: 'idxTxfDiff' }
+            const map = [
+                { obj: mkt.tse, pId: 'idxTsePrice', dId: 'idxTseDiff' },
+                { obj: mkt.otc, pId: 'idxOtcPrice', dId: 'idxOtcDiff' },
+                { obj: mkt.txf, pId: 'idxTxfPrice', dId: 'idxTxfDiff' }
             ];
-            for (const item of pairs) {
-                const q = await fetchStockQuote(item.code);
-                const pEl = document.getElementById(item.pId);
-                const dEl = document.getElementById(item.dId);
-                if (pEl && dEl && q) {
-                    const cls = getColorClass(q.diff);
-                    pEl.textContent = fmtPrice(q.price);
-                    pEl.className = `num-font font-extrabold text-xs sm:text-sm truncate ${cls}`;
-                    dEl.textContent = formatDiffText(q.diff, q.pct);
-                    dEl.className = `num-font text-[10px] sm:text-xs truncate ${cls}`;
-                }
+            map.forEach(({ obj, pId, dId }) => {
+                if (!obj) return;
+                const pEl = document.getElementById(pId);
+                const dEl = document.getElementById(dId);
+                const cls = getColorClass(obj.diff);
+                pEl.textContent = fmtPrice(obj.price);
+                pEl.className = `num-font font-extrabold text-xs sm:text-sm truncate ${cls}`;
+                dEl.textContent = formatDiffText(obj.diff, obj.pct);
+                dEl.className = `num-font text-[10px] sm:text-xs truncate ${cls}`;
+            });
+            if (mkt.txf && mkt.txf.session) {
+                document.getElementById('idxTxfBadge').textContent = mkt.txf.session;
             }
         }
 
-        // ==================== 8. AI 自動化買點雷達（動態洗牌排名） ====================
+        // ==================== 8. AI 自動化買點雷達（動態抓取最新收盤與評分排名） ====================
         function setRadarScope(scope) {
             radarScope = scope;
             document.getElementById('scope-all').className = scope === 'all'
@@ -1105,18 +1091,22 @@
             const holdingCodes = holdings.map(h => h.code);
             let pool = radarScope === 'watch'
                 ? Array.from(new Set([...watchlist, ...holdingCodes]))
-                : Array.from(new Set([...RADAR_POOL_CODES, ...watchlist, ...holdingCodes]));
+                : Array.from(new Set([...DYNAMIC_SCAN_POOL, ...watchlist, ...holdingCodes])).slice(0, 20);
 
             if (pool.length === 0) {
                 container.innerHTML = `<div class="text-xs text-slate-400 text-center py-4">自選清單目前為空，請先搜尋加入自選股</div>`;
                 return;
             }
 
+            await fetchQuotesBatch(pool);
+            const scanDetails = await fetchTop5ScanDetails(pool);
+
             const evaluated = [];
             for (const code of pool) {
-                const q = await fetchStockQuote(code);
-                const k = await fetchStockKline(code);
-                const sig = evaluateStockSignal(code, q, k);
+                const q = quoteCache[code] || await fetchSingleQuote(code);
+                if (!q || !q.price) continue;
+                const extra = scanDetails[code] || {};
+                const sig = evaluateStockSignal(code, q, extra);
 
                 let sortScore = sig.totalScore;
                 if (radarStrategy === 'oversold') sortScore = sig.techScore * 1.8 + sig.supScore * 1.4;
@@ -1129,7 +1119,7 @@
             evaluated.sort((a, b) => b.sortScore - a.sortScore);
             const top6 = evaluated.slice(0, 6);
 
-            document.getElementById('radarScanStatus').textContent = `已依最新收盤動態洗牌 ${pool.length} 檔 · 顯示前 ${top6.length} 名`;
+            document.getElementById('radarScanStatus').textContent = `已即時掃描 ${evaluated.length} 檔最新收盤並動態排名`;
 
             container.innerHTML = top6.map((item, idx) => {
                 const { code, quote, sig } = item;
@@ -1166,11 +1156,12 @@
                 container.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">尚未加入任何自選股</div>`;
                 return;
             }
+            await fetchQuotesBatch(watchlist);
             const rowsHtml = [];
             for (const code of watchlist) {
-                const q = await fetchStockQuote(code);
-                const k = await fetchStockKline(code);
-                const sig = evaluateStockSignal(code, q, k);
+                const q = quoteCache[code] || await fetchSingleQuote(code);
+                const extra = scanMetricsCache[code] || {};
+                const sig = evaluateStockSignal(code, q, extra);
                 const cls = getColorClass(q.diff);
                 rowsHtml.push(`
                     <div onclick="selectStock('${code}', true)" class="px-3.5 py-2.5 hover:bg-cardDark/80 flex items-center justify-between gap-2 cursor-pointer transition ${code === currentStockCode ? 'bg-amber-500/10' : ''}">
@@ -1218,13 +1209,24 @@
                 switchMobileView('viewStockTerminal');
             }
 
-            const q = await fetchStockQuote(currentStockCode);
-            const k = await fetchStockKline(currentStockCode);
-            const sig = evaluateStockSignal(currentStockCode, q, k);
-            const meta = STOCK_META[currentStockCode] || { sector: '台灣上市櫃標的', div: 0, freq: '依公告' };
+            const q = await fetchSingleQuote(currentStockCode);
+            const detail = await fetchStockDetail(currentStockCode);
+            const tech = detail.technical || { k: 50, d: 50, rsi: 50 };
+            const val = detail.valuation || {};
+            const fund = detail.fundamental || {};
+            const kline = detail.kline || [];
+
+            const sig = evaluateStockSignal(currentStockCode, q, {
+                k: tech.k,
+                d: tech.d,
+                rsi: tech.rsi,
+                yield: val.yield,
+                annualDiv: fund.annualDiv ?? q.annualDiv,
+                kline
+            });
+
             const cls = getColorClass(q.diff);
 
-            // 更新頂部 Sticky 與主報價卡
             document.getElementById('stickyStockName').textContent = q.name;
             document.getElementById('stickyStockCode').textContent = currentStockCode;
             document.getElementById('stickySignalBadge').textContent = sig.signalLabel;
@@ -1238,7 +1240,8 @@
             const badgeEl = document.getElementById('termSignalBadge');
             badgeEl.textContent = sig.signalLabel;
             badgeEl.className = `text-[11px] px-2 py-0.5 rounded-md border font-bold ${sig.signalBadgeClass}`;
-            document.getElementById('termStockSector').textContent = meta.sector;
+            document.getElementById('termStockSector').textContent = fund.companyDesc || q.companyDesc || q.industry || '台灣上市櫃即時報價標的';
+            document.getElementById('termQuoteSource').textContent = q.tradeDate ? `證交所報價 (${q.tradeDate})` : 'TWSE / TPEx 即時連線';
 
             const priceEl = document.getElementById('termPrice');
             priceEl.textContent = fmtPrice(q.price);
@@ -1282,7 +1285,7 @@
             document.getElementById('aiSellPriceText').textContent = fmtPrice(sig.sellTarget);
 
             document.getElementById('aiMarketAdviceBox').innerHTML = `
-                <strong>AI 盤勢策略解析：</strong>目前日 KD(${sig.kVal}/${sig.dVal})、RSI(${sig.rsi})，近 20 日波段支撐位於 <span class="num-font text-emerald-400 font-bold">${fmtPrice(sig.support)}</span>，上方壓力區在 <span class="num-font text-rose-400 font-bold">${fmtPrice(sig.resistance)}</span>。${
+                <strong>AI 盤勢策略解析：</strong>目前真實日 KD(${sig.kVal}/${sig.dVal})、RSI(${sig.rsi})，近 30 日波段支撐位於 <span class="num-font text-emerald-400 font-bold">${fmtPrice(sig.support)}</span>，上方壓力區在 <span class="num-font text-rose-400 font-bold">${fmtPrice(sig.resistance)}</span>。${
                     sig.totalScore >= 65
                         ? `現價已進入高安全邊際區間，建議於 <strong>${fmtPrice(sig.buyLow)} ~ ${fmtPrice(sig.buyHigh)}</strong> 分批承接，波段停利目標看 <strong>${fmtPrice(sig.sellTarget)}</strong>。`
                         : `建議耐心等待回測支撐 <strong>${fmtPrice(sig.buyHigh)}</strong> 附近再行分批布局，避免追高。`
@@ -1293,7 +1296,7 @@
             const myHold = holdings.find(h => h.code === currentStockCode);
             const holdBtnLabel = document.getElementById('termHoldingBtnLabel');
             const personalBox = document.getElementById('personalStockAdvisoryBox');
-            if (myHold) {
+            if (myHold && q.price > 0) {
                 holdBtnLabel.textContent = '調整持股';
                 const m = calcHoldingMetrics(myHold, q.price);
                 const pnlCls = m.netPnl >= 0 ? 'text-twUp' : 'text-twDown';
@@ -1309,7 +1312,7 @@
                             q.price >= targetPrice
                                 ? `已達目標停利價 <strong>${fmtPrice(targetPrice)}</strong>，建議分批獲利了結鎖住戰果！`
                                 : (q.price <= m.breakevenPrice * 0.93
-                                    ? `目前帳面回檔超過 7%，若看好看好長線，可於支撐位 <strong>${fmtPrice(sig.buyHigh)}</strong> 附近適度攤平降低均價。`
+                                    ? `目前帳面回檔超過 7%，若看好長線基本面，可於支撐位 <strong>${fmtPrice(sig.buyHigh)}</strong> 附近適度攤平降低均價。`
                                     : `目前部位健康，建議續抱並將停利移動防守設在 <strong>${fmtPrice(targetPrice)}</strong>。`)
                         }
                     </div>
@@ -1319,29 +1322,27 @@
                 personalBox.classList.add('hidden');
             }
 
-            renderIntradayAndOrderbook(q);
-            renderKlineCanvas(k, sig);
-            renderDividendTab();
-            renderRadarList();
+            renderIntradayAndOrderbook(q, detail.intraday);
+            renderKlineCanvas(kline, sig);
+            renderDividendTab(q, val, fund);
             renderWatchlist();
         }
 
-        // ==================== 11. 分時走勢與五檔委買賣渲染 ====================
-        function renderIntradayAndOrderbook(q) {
+        // ==================== 11. 分時走勢與真實五檔委買賣渲染 ====================
+        function renderIntradayAndOrderbook(q, intraData) {
             const base = q.prevClose || q.price || 100;
             const cur = q.price || base;
-            const labels = [];
-            const prices = [];
-            const steps = 45;
-            for (let i = 0; i <= steps; i++) {
-                const mins = 9 * 60 + Math.round((270 / steps) * i);
-                const hh = String(Math.floor(mins / 60)).padStart(2, '0');
-                const mm = String(mins % 60).padStart(2, '0');
-                labels.push(`${hh}:${mm}`);
-                const ratio = i / steps;
-                const wave = Math.sin(i * 0.55) * (Math.abs(cur - base) * 0.25 + base * 0.002);
-                const val = i === steps ? cur : Number((base + (cur - base) * ratio + wave * (1 - ratio * 0.5)).toFixed(2));
-                prices.push(val);
+            let labels = (intraData && intraData.labels && intraData.labels.length >= 2) ? intraData.labels : [];
+            let prices = (intraData && intraData.prices && intraData.prices.length >= 2) ? intraData.prices : [];
+
+            const hintEl = document.getElementById('intradayHint');
+            if (labels.length >= 2) {
+                hintEl.classList.add('hidden');
+            } else {
+                hintEl.classList.remove('hidden');
+                hintEl.textContent = '盤前或非交易時段，顯示最近交易日參考價格軌跡';
+                labels = ['09:00', '10:00', '11:00', '12:00', '13:30'];
+                prices = [q.open || base, q.high || cur, q.low || cur, cur, cur];
             }
 
             const ctx = document.getElementById('intradayChart');
@@ -1359,7 +1360,7 @@
                             borderWidth: 2,
                             fill: true,
                             pointRadius: 0,
-                            tension: 0.25
+                            tension: 0.2
                         }]
                     },
                     options: {
@@ -1382,30 +1383,40 @@
                 });
             }
 
-            // 五檔委買賣模擬明細
-            const tick = cur >= 1000 ? 5 : (cur >= 500 ? 1 : (cur >= 100 ? 0.5 : (cur >= 50 ? 0.1 : 0.05)));
-            const buyPct = cur >= base ? 58 : 43;
-            const sellPct = 100 - buyPct;
-            document.getElementById('obBuyLabel').textContent = `買盤 ${buyPct}%`;
-            document.getElementById('obSellLabel').textContent = `賣盤 ${sellPct}%`;
-            document.getElementById('obBuyBar').style.width = `${buyPct}%`;
+            // 真實 MIS 五檔委買賣（若為指數則隱藏）
+            const bids = q.bidPrices || [];
+            const bidVols = q.bidVols || [];
+            const asks = q.askPrices || [];
+            const askVols = q.askVols || [];
 
-            const rows = [];
-            for (let i = 0; i < 5; i++) {
-                const bp = Number((cur - tick * i).toFixed(2));
-                const sp = Number((cur + tick * (i + 1)).toFixed(2));
-                const bv = Math.round(18 + ((i * 37 + Math.round(cur)) % 140));
-                const sv = Math.round(15 + ((i * 29 + Math.round(cur)) % 130));
-                rows.push(`
-                    <div class="grid grid-cols-4 text-[11px] num-font bg-cardDark/50 px-2 py-1 rounded">
-                        <span class="text-slate-300">${bv} 張</span>
-                        <span class="text-twUp font-bold text-right pr-2 border-r border-borderDark">${fmtPrice(bp)}</span>
-                        <span class="text-twDown font-bold pl-2">${fmtPrice(sp)}</span>
-                        <span class="text-slate-300 text-right">${sv} 張</span>
-                    </div>
-                `);
+            if (bids.length > 0 || asks.length > 0) {
+                const totalBid = bidVols.reduce((s, v) => s + Number(v || 0), 0);
+                const totalAsk = askVols.reduce((s, v) => s + Number(v || 0), 0);
+                const sum = totalBid + totalAsk;
+                const buyPct = sum > 0 ? Math.round((totalBid / sum) * 100) : 50;
+                const sellPct = 100 - buyPct;
+
+                document.getElementById('obBuyLabel').textContent = `委買 ${buyPct}% (${totalBid}張)`;
+                document.getElementById('obSellLabel').textContent = `委賣 ${sellPct}% (${totalAsk}張)`;
+                document.getElementById('obBuyBar').style.width = `${buyPct}%`;
+                document.getElementById('obSourceLabel').textContent = '證交所 MIS 即時五檔';
+
+                const rows = [];
+                for (let i = 0; i < 5; i++) {
+                    rows.push(`
+                        <div class="grid grid-cols-4 text-[11px] num-font bg-cardDark/50 px-2 py-1 rounded">
+                            <span class="text-slate-300">${bidVols[i] || '--'}</span>
+                            <span class="text-twUp font-bold text-right pr-2 border-r border-borderDark">${fmtPrice(bids[i])}</span>
+                            <span class="text-twDown font-bold pl-2">${fmtPrice(asks[i])}</span>
+                            <span class="text-slate-300 text-right">${askVols[i] || '--'}</span>
+                        </div>
+                    `);
+                }
+                document.getElementById('obRowsContainer').innerHTML = rows.join('');
+            } else {
+                document.getElementById('obSourceLabel').textContent = '指數或盤後無五檔掛單';
+                document.getElementById('obRowsContainer').innerHTML = '';
             }
-            document.getElementById('obRowsContainer').innerHTML = rows.join('');
         }
 
         // ==================== 12. 紅綠日K線繪製引擎 ====================
@@ -1416,11 +1427,7 @@
             });
             const active = document.getElementById(`kp-${days}`);
             if (active) active.className = 'kp-btn min-h-[30px] px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950';
-            fetchStockKline(currentStockCode).then(k => {
-                fetchStockQuote(currentStockCode).then(q => {
-                    renderKlineCanvas(k, evaluateStockSignal(currentStockCode, q, k));
-                });
-            });
+            selectStock(currentStockCode, false);
         }
 
         function renderKlineCanvas(klines, sig) {
@@ -1454,7 +1461,6 @@
             const range = (maxP - minP) || 1;
             const toY = p => padT + ((maxP - p) / range) * chartH;
 
-            // 格線與右側價格軸
             ctx.strokeStyle = 'rgba(37,46,66,0.6)';
             ctx.lineWidth = 1;
             ctx.fillStyle = '#94a3b8';
@@ -1469,7 +1475,6 @@
                 ctx.fillText(fmtPrice(p), width - padR + 4, y + 3);
             }
 
-            // 支撐線標記
             const supY = toY(sig.support);
             ctx.strokeStyle = 'rgba(16,185,129,0.55)';
             ctx.setLineDash([4, 4]);
@@ -1502,19 +1507,22 @@
         }
 
         // ==================== 13. 領息與二代健保試算器 ====================
-        async function renderDividendTab() {
-            const q = await fetchStockQuote(currentStockCode);
-            const meta = STOCK_META[currentStockCode] || { div: 0, freq: '依公司公告' };
-            const cashDiv = Number(meta.div || 0);
-            const yieldPct = q.price > 0 ? (cashDiv / q.price) * 100 : 0;
+        let lastDivInfo = { cashDiv: 0, yieldPct: 0, pe: '-' };
 
-            document.getElementById('divAnnualCash').textContent = `${cashDiv.toFixed(2)} 元`;
-            document.getElementById('divYieldPct').textContent = `${yieldPct.toFixed(2)}%`;
-            document.getElementById('divFreqText').textContent = meta.freq || '年配息';
+        function renderDividendTab(q, val, fund) {
+            if (q && val && fund) {
+                const cashDiv = Number(fund.annualDiv ?? q.annualDiv ?? 0);
+                const yieldPct = Number(val.yield ?? (q.price > 0 ? (cashDiv / q.price) * 100 : 0));
+                lastDivInfo = { cashDiv, yieldPct, pe: val.pe || '-' };
+            }
+
+            document.getElementById('divAnnualCash').textContent = lastDivInfo.cashDiv > 0 ? `${lastDivInfo.cashDiv.toFixed(2)} 元` : '依公告';
+            document.getElementById('divYieldPct').textContent = lastDivInfo.yieldPct > 0 ? `${lastDivInfo.yieldPct.toFixed(2)}%` : '--%';
+            document.getElementById('divFreqText').textContent = `PE: ${lastDivInfo.pe}`;
 
             const lots = Math.max(1, Number(document.getElementById('divCalcLots').value || 1));
             const shares = lots * 1000;
-            const grossDiv = Math.round(cashDiv * shares);
+            const grossDiv = Math.round(lastDivInfo.cashDiv * shares);
             const nhiFee = grossDiv >= 20000 ? Math.round(grossDiv * 0.0211) : 0;
             const netDiv = grossDiv - nhiFee;
 
@@ -1534,13 +1542,11 @@
                     : 'term-tab-btn min-h-[34px] px-3 py-1 rounded-xl text-xs font-medium bg-cardDark text-slate-300 whitespace-nowrap';
             });
             if (tab === 'kline') {
-                fetchStockKline(currentStockCode).then(k => {
-                    fetchStockQuote(currentStockCode).then(q => renderKlineCanvas(k, evaluateStockSignal(currentStockCode, q, k)));
-                });
+                selectStock(currentStockCode, false);
             }
         }
 
-        // ==================== 14. 我的持股決策中心（渲染 + 張/股與損益平衡價彈窗） ====================
+        // ==================== 14. 我的持股決策中心（張/股 + 損益平衡價雙模式） ====================
         async function renderPortfolio() {
             const container = document.getElementById('portfolioListContainer');
             document.getElementById('portCountBadge').textContent = `${holdings.length} 檔`;
@@ -1558,13 +1564,15 @@
                 return;
             }
 
+            await fetchQuotesBatch(holdings.map(h => h.code));
+
             let sumVal = 0, sumCost = 0, sumPnl = 0;
             const cards = [];
 
             for (const h of holdings) {
-                const q = await fetchStockQuote(h.code);
-                const k = await fetchStockKline(h.code);
-                const sig = evaluateStockSignal(h.code, q, k);
+                const q = quoteCache[h.code] || await fetchSingleQuote(h.code);
+                const extra = scanMetricsCache[h.code] || {};
+                const sig = evaluateStockSignal(h.code, q, extra);
                 const m = calcHoldingMetrics(h, q.price);
 
                 sumVal += m.marketValue;
@@ -1643,7 +1651,7 @@
                 ? 'px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 font-bold'
                 : 'px-2 py-0.5 rounded-md text-slate-300';
             document.getElementById('editHoldCostHint').innerHTML = mode === 'breakeven'
-                ? '✅ <strong>模式 A（損益平衡價）</strong>：直接採用券商 App 顯示的「損益平衡價 / 含費成本」，系統不重複扣買進手續費，與券商帳面損益 1 元不差。'
+                ? '✅ <strong>模式 A（損益平衡價）</strong>：直接採用券商 App 顯示的「損益平衡價 / 含費成本」，系統不重複扣買進手續費，與券商帳面損益 1 元不差（手續費折數僅用於未來攤平試算）。'
                 : '⚙️ <strong>模式 B（純成交均價）</strong>：依據你設定的券商折數與證交稅，自動計算含買賣手續費後的真實損益平衡點。';
         }
 
@@ -1722,42 +1730,51 @@
             }
         }
 
-        // ==================== 15. 全台股即時搜尋列 ====================
+        // ==================== 15. 全台股即時搜尋列（對接 server.py /api/search） ====================
         const searchInput = document.getElementById('globalSearchInput');
         const searchDropdown = document.getElementById('globalSearchDropdown');
         const searchClear = document.getElementById('globalSearchClear');
+        let searchTimer = null;
 
         searchInput.addEventListener('input', () => {
-            const kw = searchInput.value.trim().toUpperCase();
+            const kw = searchInput.value.trim();
             searchClear.classList.toggle('hidden', kw.length === 0);
             if (!kw) {
                 searchDropdown.classList.add('hidden');
                 return;
             }
-            const matches = Object.entries(STOCK_META).filter(([c, m]) =>
-                !['TSE', 'OTC', 'TXF'].includes(c) && (c.includes(kw) || m.name.toUpperCase().includes(kw))
-            ).slice(0, 8);
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(async () => {
+                let results = [];
+                try {
+                    const res = await fetch(`/api/search?q=${encodeURIComponent(kw)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.results) results = data.results;
+                    }
+                } catch (e) {}
 
-            let html = matches.map(([c, m]) => `
-                <div onclick="chooseSearchStock('${c}')" class="px-3.5 py-2.5 hover:bg-cardDark cursor-pointer flex items-center justify-between">
-                    <div>
-                        <span class="font-bold text-xs text-white">${m.name}</span>
-                        <span class="num-font text-xs text-amber-400 ml-1.5">${c}</span>
+                let html = results.slice(0, 10).map(item => `
+                    <div onclick="chooseSearchStock('${item.code}')" class="px-3.5 py-2.5 hover:bg-cardDark cursor-pointer flex items-center justify-between">
+                        <div>
+                            <span class="font-bold text-xs text-white">${item.name}</span>
+                            <span class="num-font text-xs text-amber-400 ml-1.5">${item.code}</span>
+                        </div>
+                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-cardDark text-slate-400">${item.market || '上市'}</span>
                     </div>
-                    <span class="text-[10px] text-slate-400">${m.sector}</span>
-                </div>
-            `).join('');
+                `).join('');
 
-            if (/^\d{4,6}$/.test(kw) && !STOCK_META[kw]) {
-                html += `
-                    <div onclick="chooseSearchStock('${kw}')" class="px-3.5 py-2.5 hover:bg-cardDark cursor-pointer text-xs text-emerald-400 font-bold">
-                        🔍 直接查詢台股代號「${kw}」即時報價
-                    </div>
-                `;
-            }
+                if (/^\d{4,6}$/.test(kw) && !results.some(r => r.code === kw)) {
+                    html += `
+                        <div onclick="chooseSearchStock('${kw}')" class="px-3.5 py-2.5 hover:bg-cardDark cursor-pointer text-xs text-emerald-400 font-bold">
+                            🔍 直接查詢台股代號「${kw}」即時報價
+                        </div>
+                    `;
+                }
 
-            searchDropdown.innerHTML = html || `<div class="p-3 text-xs text-slate-400">找不到符合標的，可直接輸入 4 碼股票代號按 Enter</div>`;
-            searchDropdown.classList.remove('hidden');
+                searchDropdown.innerHTML = html || `<div class="p-3 text-xs text-slate-400">找不到符合標的，可直接輸入代號按 Enter</div>`;
+                searchDropdown.classList.remove('hidden');
+            }, 180);
         });
 
         searchInput.addEventListener('keydown', (e) => {
@@ -1831,7 +1848,7 @@
         async function checkPriceAlertsTrigger() {
             for (const a of priceAlerts) {
                 if (a.triggered) continue;
-                const q = await fetchStockQuote(a.code);
+                const q = await fetchSingleQuote(a.code);
                 if (!q || !q.price) continue;
                 const hit = (a.cond === 'lte' && q.price <= a.target) || (a.cond === 'gte' && q.price >= a.target);
                 if (hit) {
@@ -1866,7 +1883,7 @@
             document.getElementById(id).classList.add('hidden');
         }
 
-        // ==================== 18. Supabase 雲端同步（預留安全接口） ====================
+        // ==================== 18. Supabase 雲端同步（對接 /api/config） ====================
         let supabaseClient = null;
         let currentUser = null;
 
@@ -1954,7 +1971,7 @@
             }
         }
 
-        // ==================== 19. 啟動初始化與防誤觸縮放 ====================
+        // ==================== 19. 啟動初始化與手機防誤觸縮放 ====================
         function hideSplashOverlay() {
             const splash = document.getElementById('appSplashOverlay');
             if (splash) splash.classList.add('splash-hidden');
@@ -1962,13 +1979,15 @@
 
         async function manualRefreshAll() {
             Object.keys(quoteCache).forEach(k => delete quoteCache[k]);
+            Object.keys(detailCache).forEach(k => delete detailCache[k]);
             await updateMarketIndices();
+            await renderRadarList();
             await selectStock(currentStockCode, false);
             await renderPortfolio();
             await checkPriceAlertsTrigger();
         }
 
-        // 防止手機雙擊放大畫面
+        // 防止手機雙擊與雙指捏合放大畫面
         let lastTouchEnd = 0;
         document.addEventListener('touchend', function (event) {
             const now = Date.now();
@@ -1978,27 +1997,32 @@
             lastTouchEnd = now;
         }, { passive: false });
 
+        document.addEventListener('gesturestart', function (event) {
+            event.preventDefault();
+        }, { passive: false });
+
         window.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
             document.getElementById('brokerDiscountInput').value = brokerDiscount;
             updateAlertBadge();
 
-            // 確保 0.55 秒內關閉啟動封面，絕不卡死
-            setTimeout(hideSplashOverlay, 550);
+            // 確保 0.5 秒內關閉啟動封面，絕不卡死
+            setTimeout(hideSplashOverlay, 500);
 
             await initSupabase();
             await updateMarketIndices();
+            await renderRadarList();
             await selectStock(currentStockCode, false);
             await renderPortfolio();
             await checkPriceAlertsTrigger();
 
-            // 每 25 秒自動背景刷新報價
+            // 每 15 秒自動同步最新報價
             setInterval(async () => {
                 await updateMarketIndices();
                 await selectStock(currentStockCode, false);
                 await renderPortfolio();
                 await checkPriceAlertsTrigger();
-            }, 25000);
+            }, 15000);
         });
     </script>
 </body>
