@@ -714,6 +714,8 @@
 
         /* ================= 開機啟動封面控制 ================= */
         let splashDismissed = false;
+        let authInitCompleted = false;
+
         function dismissSplashScreen() {
             if (splashDismissed) return;
             splashDismissed = true;
@@ -722,9 +724,10 @@
                 overlay.classList.add('splash-hidden');
                 setTimeout(() => overlay.remove(), 500);
             }
-            // 封面結束後，若尚未登入雲端帳號，優先跳出登入/註冊視窗
+            // 僅在驗證狀態初始化完成、且確實無登入者、網址也無 OAuth 憑證時，才顯示登入視窗
             setTimeout(() => {
-                if (!currentCloudUser) {
+                const hasOAuthHash = window.location.hash.includes('access_token=') || window.location.search.includes('code=');
+                if (authInitCompleted && !currentCloudUser && !hasOAuthHash) {
                     document.getElementById('authModal')?.classList.remove('hidden');
                 }
             }, 350);
@@ -847,26 +850,58 @@
         async function initCloudAuthSystem() {
             try {
                 const res = await fetch('/api/config');
-                if (!res.ok) return;
+                if (!res.ok) {
+                    authInitCompleted = true;
+                    return;
+                }
                 const cfg = await res.json();
-                if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) return;
-
-                supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
-
-                const { data: { session } } = await supabaseClient.auth.getSession();
-                if (session?.user) {
-                    await onUserLoggedIn(session.user);
+                if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) {
+                    authInitCompleted = true;
+                    return;
                 }
 
+                // 明確開啟 detectSessionInUrl 與 persistSession，避免手機與多視窗解析失敗
+                supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+                    auth: {
+                        persistSession: true,
+                        autoRefreshToken: true,
+                        detectSessionInUrl: true
+                    }
+                });
+
+                // 先監聽狀態變化，確保 OAuth 回調觸發時第一時間接住
                 supabaseClient.auth.onAuthStateChange(async (event, session) => {
-                    if (event === 'SIGNED_IN' && session?.user) {
+                    if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && session?.user) {
                         await onUserLoggedIn(session.user);
                     } else if (event === 'SIGNED_OUT') {
                         onUserLoggedOut();
                     }
                 });
+
+                // 若網址列帶有 #access_token 且 SDK 尚未完成寫入，主動將 token 寫入 session 並清除網址列雜訊
+                if (window.location.hash && window.location.hash.includes('access_token=')) {
+                    const hashParams = new URLSearchParams(window.location.hash.substring(1));
+                    const access_token = hashParams.get('access_token');
+                    const refresh_token = hashParams.get('refresh_token');
+                    if (access_token && refresh_token) {
+                        const { data, error } = await supabaseClient.auth.setSession({ access_token, refresh_token });
+                        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+                        if (!error && data?.session?.user) {
+                            await onUserLoggedIn(data.session.user);
+                            authInitCompleted = true;
+                            return;
+                        }
+                    }
+                }
+
+                const { data: { session } } = await supabaseClient.auth.getSession();
+                if (session?.user) {
+                    await onUserLoggedIn(session.user);
+                }
             } catch (e) {
                 console.warn('雲端設定尚未啟用:', e);
+            } finally {
+                authInitCompleted = true;
             }
         }
 
@@ -939,8 +974,8 @@
             document.getElementById('cloudSyncStatusBadge').textContent = '已同步';
             document.getElementById('cloudSyncStatusBadge').className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
 
-            await pullCloudProfileAndMerge();
             closeAuthModal();
+            await pullCloudProfileAndMerge();
         }
 
         function onUserLoggedOut() {
@@ -964,7 +999,7 @@
                     .from('user_profiles')
                     .select('*')
                     .eq('user_id', currentCloudUser.id)
-                    .single();
+                    .maybeSingle();
 
                 if (data) {
                     if (Array.isArray(data.watchlist) && data.watchlist.length > 0) {
@@ -1418,7 +1453,7 @@
                 ctx.moveTo(x, top);
                 ctx.lineTo(x, bottom);
                 ctx.lineWidth = 1.2;
-                ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; // 琥珀金高對比垂直準星線
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
                 ctx.setLineDash([4, 3]);
                 ctx.stroke();
                 ctx.restore();
@@ -1974,7 +2009,7 @@
             selectStock(currentStockCode, false);
             renderPortfolioHoldingsList();
 
-            // 啟動封面自動淡出保護（最長 1.5 秒內確保進入主畫面並跳出登入引導）
+            // 啟動封面自動淡出保護（最長 1.5 秒內確保進入主畫面）
             setTimeout(() => dismissSplashScreen(), 1450);
 
             await Promise.all([
