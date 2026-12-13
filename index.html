@@ -347,11 +347,11 @@
                 <!-- 1. 分時走勢面板 -->
                 <div id="panel-intraday" class="space-y-2.5">
                     <div class="flex items-center justify-between text-xs text-slate-400">
-                        <span>時間：<strong id="hoverIntradayTime" class="num-font text-white">09:00</strong></span>
+                        <span>時間：<strong id="hoverIntradayTime" class="num-font text-amber-400">09:00</strong></span>
                         <span>成交：<strong id="hoverIntradayPrice" class="num-font text-white">--</strong></span>
                     </div>
                     <div id="intradayChartNotice" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300"></div>
-                    <div class="relative h-56 sm:h-64 w-full">
+                    <div class="relative h-56 sm:h-64 w-full touch-pan-y">
                         <canvas id="intradayChart"></canvas>
                     </div>
                     <!-- 買賣盤力道與五檔參考 -->
@@ -377,8 +377,12 @@
                         </div>
                         <span id="klineSourceBadge" class="text-[10px] text-slate-400">證交所日成交歷史</span>
                     </div>
+                    <div class="flex items-center justify-between text-xs text-slate-400">
+                        <span>日期：<strong id="hoverKlineDate" class="num-font text-amber-400">--/--</strong></span>
+                        <span>收盤：<strong id="hoverKlineClose" class="num-font text-white">--</strong> <span class="text-slate-500 ml-1">MA5:</span><strong id="hoverKlineMa5" class="num-font text-amber-300">--</strong></span>
+                    </div>
                     <div id="klineChartNotice" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300"></div>
-                    <div class="relative h-56 sm:h-64 w-full">
+                    <div class="relative h-56 sm:h-64 w-full touch-pan-y">
                         <canvas id="klineChart"></canvas>
                     </div>
                     <div class="grid grid-cols-2 gap-2 pt-2 border-t border-borderDark/70 text-xs">
@@ -1399,6 +1403,28 @@
             renderOrderBookFromRealTicks(stock);
         }
 
+        /* ================= 垂直十字準星線外掛 (分時 & K線共用) ================= */
+        const verticalCrosshairPlugin = {
+            id: 'verticalCrosshair',
+            afterDatasetsDraw(chart) {
+                const activeElements = chart.getActiveElements();
+                if (!activeElements || !activeElements.length) return;
+
+                const { ctx, chartArea: { top, bottom } } = chart;
+                const x = activeElements[0].element.x;
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(x, top);
+                ctx.lineTo(x, bottom);
+                ctx.lineWidth = 1.2;
+                ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; // 琥珀金高對比垂直準星線
+                ctx.setLineDash([4, 3]);
+                ctx.stroke();
+                ctx.restore();
+            }
+        };
+
         function renderIntradayChart(stock) {
             const ctx = document.getElementById('intradayChart').getContext('2d');
             if (intradayChartInstance) intradayChartInstance.destroy();
@@ -1416,20 +1442,50 @@
 
             intradayChartInstance = new Chart(ctx, {
                 type: 'line',
+                plugins: [verticalCrosshairPlugin],
                 data: {
                     labels: intradayLabels,
                     datasets: [
-                        { label: '成交價', data: intradaySeries, borderColor: lineColor, backgroundColor: isUp ? 'rgba(239,68,68,0.12)' : 'rgba(16,185,129,0.12)', borderWidth: 2, fill: true, tension: 0.25, pointRadius: 0, pointHitRadius: 12 },
-                        { label: '均價線', data: avgSeries, borderColor: '#f59e0b', borderWidth: 1.5, fill: false, tension: 0.25, pointRadius: 0 },
-                        { label: '昨收參考線', data: prevCloseLine, borderColor: '#60a5fa', borderWidth: 1, borderDash: [4, 4], fill: false, pointRadius: 0 }
+                        {
+                            label: '成交價',
+                            data: intradaySeries,
+                            borderColor: lineColor,
+                            backgroundColor: isUp ? 'rgba(239,68,68,0.12)' : 'rgba(16,185,129,0.12)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.25,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: '#fbbf24',
+                            pointHoverBorderColor: '#0b0e14',
+                            pointHoverBorderWidth: 2,
+                            pointHitRadius: 20
+                        },
+                        { label: '均價線', data: avgSeries, borderColor: '#f59e0b', borderWidth: 1.5, fill: false, tension: 0.25, pointRadius: 0, pointHoverRadius: 0 },
+                        { label: '昨收參考線', data: prevCloseLine, borderColor: '#60a5fa', borderWidth: 1, borderDash: [4, 4], fill: false, pointRadius: 0, pointHoverRadius: 0 }
                     ]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
                     interaction: { mode: 'index', intersect: false },
+                    onHover: (event, elements) => {
+                        if (elements && elements.length > 0) {
+                            const idx = elements[0].index;
+                            document.getElementById('hoverIntradayTime').textContent = intradayLabels[idx] || '--';
+                            document.getElementById('hoverIntradayPrice').textContent = formatTwPrice(intradaySeries[idx]);
+                        }
+                    },
                     plugins: {
                         legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12 } },
                         tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(19, 23, 34, 0.94)',
+                            borderColor: '#334155',
+                            borderWidth: 1,
                             callbacks: {
                                 label: (ctx) => `${ctx.dataset.label}: ${formatTwPrice(ctx.parsed.y)}`
                             }
@@ -1467,7 +1523,7 @@
             document.getElementById('orderBookRows').innerHTML = rows.join('');
         }
 
-        /* ================= 2. 歷史 K 線圖 (真實證交所日成交歷史) ================= */
+        /* ================= 2. 歷史 K 線圖 (真實證交所日成交歷史 + 垂直準星線) ================= */
         function changeKlineDays(days) {
             currentKlineDays = days;
             [30, 60, 90].forEach(d => {
@@ -1512,19 +1568,61 @@
             const ma5 = closes.map((_, i) => i < 4 ? null : +(closes.slice(i - 4, i + 1).reduce((a, b) => a + b, 0) / 5).toFixed(2));
             const ma20 = closes.map((_, i) => i < 19 ? null : +(closes.slice(i - 19, i + 1).reduce((a, b) => a + b, 0) / 20).toFixed(2));
 
+            const lastIdx = labels.length - 1;
+            document.getElementById('hoverKlineDate').textContent = labels[lastIdx] || '--/--';
+            document.getElementById('hoverKlineClose').textContent = formatTwPrice(closes[lastIdx]);
+            document.getElementById('hoverKlineMa5').textContent = ma5[lastIdx] ? formatTwPrice(ma5[lastIdx]) : '--';
+
             klineChartInstance = new Chart(ctx, {
                 type: 'line',
+                plugins: [verticalCrosshairPlugin],
                 data: {
                     labels,
                     datasets: [
-                        { label: '收盤價', data: closes, borderColor: '#f8fafc', borderWidth: 2, tension: 0.15, pointRadius: 2 },
-                        { label: '5日均線 (MA5)', data: ma5, borderColor: '#f59e0b', borderWidth: 1.5, tension: 0.2, pointRadius: 0 },
-                        { label: '20日均線 (MA20)', data: ma20, borderColor: '#38bdf8', borderWidth: 1.5, tension: 0.2, pointRadius: 0 }
+                        {
+                            label: '收盤價',
+                            data: closes,
+                            borderColor: '#f8fafc',
+                            borderWidth: 2,
+                            tension: 0.15,
+                            pointRadius: 1.5,
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: '#fbbf24',
+                            pointHoverBorderColor: '#0b0e14',
+                            pointHoverBorderWidth: 2,
+                            pointHitRadius: 20
+                        },
+                        { label: '5日均線 (MA5)', data: ma5, borderColor: '#f59e0b', borderWidth: 1.5, tension: 0.2, pointRadius: 0, pointHoverRadius: 0 },
+                        { label: '20日均線 (MA20)', data: ma20, borderColor: '#38bdf8', borderWidth: 1.5, tension: 0.2, pointRadius: 0, pointHoverRadius: 0 }
                     ]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12 } } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
+                    interaction: { mode: 'index', intersect: false },
+                    onHover: (event, elements) => {
+                        if (elements && elements.length > 0) {
+                            const idx = elements[0].index;
+                            document.getElementById('hoverKlineDate').textContent = labels[idx] || '--/--';
+                            document.getElementById('hoverKlineClose').textContent = formatTwPrice(closes[idx]);
+                            document.getElementById('hoverKlineMa5').textContent = ma5[idx] ? formatTwPrice(ma5[idx]) : '--';
+                        }
+                    },
+                    plugins: {
+                        legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12 } },
+                        tooltip: {
+                            enabled: true,
+                            mode: 'index',
+                            intersect: false,
+                            backgroundColor: 'rgba(19, 23, 34, 0.94)',
+                            borderColor: '#334155',
+                            borderWidth: 1,
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: ${formatTwPrice(ctx.parsed.y)}`
+                            }
+                        }
+                    },
                     scales: {
                         x: { ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 7 }, grid: { color: 'rgba(42,46,57,0.4)' } },
                         y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(42,46,57,0.4)' } }
@@ -1532,7 +1630,6 @@
                 }
             });
         }
-
         /* ================= 個人持股診斷、稅費與雲端庫存 ================= */
         function updateFeeDiscount(val) {
             feeDiscount = parseFloat(val) || 1.0;
