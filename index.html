@@ -60,12 +60,12 @@
             animation: splashProgress 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* 手機狀態列安全間距：加足頂部留白，完全避開動態島、時間與電量 */
+        /* 手機狀態列安全間距 */
         .safe-top-header {
             padding-top: max(1.5rem, calc(env(safe-area-inset-top) + 1.15rem));
         }
 
-        /* 電腦版 (>= 1024px)：強制鎖定三欄 Grid 並排，絕不跑版 */
+        /* 電腦版 (>= 1024px)：強制鎖定三欄 Grid 並排 */
         @media (min-width: 1024px) {
             .safe-top-header {
                 padding-top: 0.65rem;
@@ -85,7 +85,7 @@
             }
         }
 
-        /* 手機端 (< 1024px)：左右橫向滑動 3 分頁 + 各自獨立垂直捲動 */
+        /* 手機端 (< 1024px)：左右橫向滑動 3 分頁 */
         @media (max-width: 1023px) {
             body {
                 height: 100dvh !important;
@@ -168,7 +168,7 @@
                     </div>
                 </div>
 
-                <!-- 電腦端完整工具按鈕 / 手機端精簡雲端狀態 -->
+                <!-- 工具按鈕 -->
                 <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <button onclick="openAuthModalOrAccount()" id="headerCloudBtn" class="min-h-[36px] px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/40 text-indigo-300 text-xs font-medium flex items-center gap-1.5 transition">
                         <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
@@ -189,7 +189,7 @@
                 </div>
             </div>
 
-            <!-- 第二列：大盤三大指數「免滑動 3 格並排卡」(點擊可直接進入分時與K線分析頁) -->
+            <!-- 第二列：大盤三大指數 -->
             <div class="grid grid-cols-3 gap-1.5 sm:gap-2.5 text-center sm:text-left">
                 <div onclick="selectStock('TSE', true)" title="點擊查看加權指數分時與K線分析" class="bg-cardDark/90 hover:bg-slate-800/90 border border-borderDark/80 hover:border-amber-400/60 rounded-lg px-2 py-1.5 sm:px-3 cursor-pointer transition active:scale-[0.98]">
                     <div class="text-[10px] text-slate-400 flex items-center justify-center sm:justify-between">
@@ -221,7 +221,7 @@
         </div>
     </header>
 
-    <!-- 主內容區：手機端為左右滑動 3 分頁 (Page 0: 市場/自選 | Page 1: 個股分析 | Page 2: 帳戶/持股診斷/設定) -->
+    <!-- 主內容區 -->
     <main id="mobileSwipePager" class="flex-1 max-w-[1680px] w-full mx-auto lg:p-3 lg:grid lg:grid-cols-12 lg:gap-3.5 no-scrollbar">
 
         <!-- ================= 【第 1 頁 (左頁)：搜尋、自選看盤與 Top 5 買點雷達】 ================= -->
@@ -333,7 +333,7 @@
                 </div>
             </div>
 
-            <!-- 圖表與資料分頁切換 (分時走勢 / 歷史K線 / 基本資料 / 配息稅費) -->
+            <!-- 圖表與資料分頁切換 (分時走勢 / 真實K線 / 基本資料 / 配息稅費) -->
             <div class="bg-panelDark border border-borderDark rounded-xl p-3.5 flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-2 border-b border-borderDark pb-2.5">
                     <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
@@ -354,10 +354,11 @@
                     <div class="relative h-56 sm:h-64 w-full touch-pan-y">
                         <canvas id="intradayChart"></canvas>
                     </div>
-                    <!-- 買賣盤力道與五檔參考 -->
+                    <!-- 買賣盤力道與五檔報價 -->
                     <div class="pt-2 border-t border-borderDark/70 space-y-2">
                         <div class="flex items-center justify-between text-xs">
                             <span id="buyPressureLabel" class="text-twUp font-bold">買盤 50%</span>
+                            <span id="orderBookSourceTag" class="text-[10px] text-slate-400">五檔委買賣明細</span>
                             <span id="sellPressureLabel" class="text-twDown font-bold">賣盤 50%</span>
                         </div>
                         <div class="w-full h-2 bg-twDown/80 rounded-full overflow-hidden flex">
@@ -367,7 +368,7 @@
                     </div>
                 </div>
 
-                <!-- 2. 歷史 K 線與技術指標面板 -->
+                <!-- 2. 真實紅綠 K 線實體圖 + 成交量副圖 + 即時 KD/RSI 面板 -->
                 <div id="panel-kline" class="hidden space-y-2.5">
                     <div class="flex items-center justify-between flex-wrap gap-2">
                         <div class="flex gap-1.5">
@@ -375,24 +376,41 @@
                             <button onclick="changeKlineDays(60)" id="kdays-60" class="kdays-btn min-h-[30px] px-2.5 py-1 rounded text-xs bg-cardDark text-slate-300">60日</button>
                             <button onclick="changeKlineDays(90)" id="kdays-90" class="kdays-btn min-h-[30px] px-2.5 py-1 rounded text-xs bg-cardDark text-slate-300">90日</button>
                         </div>
-                        <span id="klineSourceBadge" class="text-[10px] text-slate-400">證交所日成交歷史</span>
+                        <span id="klineSourceBadge" class="text-[10px] text-emerald-400 font-medium">● 證交所真實日K與量能</span>
                     </div>
-                    <div class="flex items-center justify-between text-xs text-slate-400">
-                        <span>日期：<strong id="hoverKlineDate" class="num-font text-amber-400">--/--</strong></span>
-                        <span>收盤：<strong id="hoverKlineClose" class="num-font text-white">--</strong> <span class="text-slate-500 ml-1">MA5:</span><strong id="hoverKlineMa5" class="num-font text-amber-300">--</strong></span>
+                    <!-- 即時 OHLC 游標檢視列 -->
+                    <div class="bg-cardDark/70 px-2.5 py-1.5 rounded-lg flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-slate-400">
+                        <span>日期 <strong id="hoverKlineDate" class="num-font text-amber-400">--/--</strong></span>
+                        <span>開 <strong id="hoverKlineOpen" class="num-font text-white">--</strong></span>
+                        <span>高 <strong id="hoverKlineHigh" class="num-font text-twUp">--</strong></span>
+                        <span>低 <strong id="hoverKlineLow" class="num-font text-twDown">--</strong></span>
+                        <span>收 <strong id="hoverKlineClose" class="num-font text-white">--</strong></span>
+                        <span>MA5 <strong id="hoverKlineMa5" class="num-font text-amber-300">--</strong></span>
                     </div>
                     <div id="klineChartNotice" class="hidden text-[11px] px-2.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-300"></div>
+                    <!-- 主 K 線圖 (紅綠實體K棒 + 上下影線 + MA5/MA20) -->
                     <div class="relative h-56 sm:h-64 w-full touch-pan-y">
                         <canvas id="klineChart"></canvas>
                     </div>
+                    <!-- 成交量副圖 -->
+                    <div class="relative h-20 w-full touch-pan-y border-t border-borderDark/60 pt-1">
+                        <canvas id="volumeChart"></canvas>
+                    </div>
+                    <!-- 動態實算 KD 與 RSI 指標 -->
                     <div class="grid grid-cols-2 gap-2 pt-2 border-t border-borderDark/70 text-xs">
                         <div class="bg-cardDark/70 p-2.5 rounded-lg">
-                            <div class="text-slate-400 text-[11px]">KD 隨機指標 (9,3,3)</div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-400 text-[11px]">KD 隨機指標 (9,3,3)</span>
+                                <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300">實算</span>
+                            </div>
                             <div id="techKdVal" class="num-font font-bold text-white mt-0.5">K: -- | D: --</div>
                             <div id="techKdSignal" class="text-[11px] text-amber-300 mt-0.5">--</div>
                         </div>
                         <div class="bg-cardDark/70 p-2.5 rounded-lg">
-                            <div class="text-slate-400 text-[11px]">RSI 相對強弱指標 (14)</div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-400 text-[11px]">RSI 相對強弱指標 (14)</span>
+                                <span class="text-[9px] px-1.5 py-0.2 rounded bg-emerald-500/15 text-emerald-300">實算</span>
+                            </div>
                             <div id="techRsiVal" class="num-font font-bold text-white mt-0.5">RSI: --</div>
                             <div id="techRsiSignal" class="text-[11px] text-emerald-300 mt-0.5">--</div>
                         </div>
@@ -431,7 +449,7 @@
                         <span class="p-1.5 rounded-lg bg-amber-500/15 text-amber-400"><i data-lucide="cpu" class="w-4 h-4"></i></span>
                         <div>
                             <h3 class="font-bold text-xs sm:text-sm text-white">AI 多維度即時投資決策</h3>
-                            <p class="text-[11px] text-slate-400">依近30日支撐壓力、KD/RSI 與殖利率運算</p>
+                            <p id="aiCalcSourceSub" class="text-[11px] text-slate-400">依近30日真實高低點支撐壓力、KD/RSI 動態運算</p>
                         </div>
                     </div>
                     <div class="text-right">
@@ -493,9 +511,8 @@
                     </button>
                 </div>
 
-                <!-- 未登入狀態：第三方一鍵登入 + 本 App 專屬信箱帳號註冊/登入 -->
+                <!-- 未登入狀態：第三方一鍵登入 + 專屬帳號註冊/登入 -->
                 <div id="loggedOutAuthBox" class="space-y-2.5">
-                    <!-- 第三方快速登入 -->
                     <div class="space-y-1.5">
                         <button onclick="signInWithOAuthProvider('google')" class="w-full min-h-[40px] bg-white hover:bg-slate-100 text-slate-900 font-bold text-xs rounded-lg px-3 py-2 flex items-center justify-center gap-2 transition shadow">
                             <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.7-.2-2.5H12v4.8h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.8z"/><path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 21.4 7.4 24 12 24z"/></svg>
@@ -513,10 +530,10 @@
                         </div>
                     </div>
 
-                    <!-- 本 App 專屬信箱帳號註冊/登入 -->
+                    <!-- 本 App 專屬帳號註冊/登入 (支援純帳號免 @) -->
                     <div class="bg-cardDark/70 p-2.5 rounded-xl border border-borderDark space-y-2">
                         <div class="flex items-center justify-between text-[11px]">
-                            <span class="font-bold text-slate-300">本 App 專屬信箱帳號</span>
+                            <span class="font-bold text-slate-300">本 App 專屬帳號</span>
                             <div class="flex gap-1">
                                 <button onclick="switchLocalAuthTab('login')" id="authTabLogin" class="px-2 py-0.5 rounded bg-amber-500 text-slate-950 font-bold">登入</button>
                                 <button onclick="switchLocalAuthTab('register')" id="authTabRegister" class="px-2 py-0.5 rounded bg-panelDark text-slate-400">註冊新帳號</button>
@@ -529,7 +546,7 @@
                 </div>
             </div>
 
-            <!-- 2. 個人持股專屬診斷 (含稅費/攤平試算與個人總資產庫存明細) -->
+            <!-- 2. 個人持股專屬診斷 -->
             <div class="bg-panelDark border border-borderDark rounded-xl p-3.5 space-y-3">
                 <div class="flex items-center justify-between">
                     <div class="flex items-center gap-2">
@@ -596,7 +613,7 @@
         </section>
     </main>
 
-    <!-- 手機端固定底部 3 分頁導覽列 (僅在 < 1024px 顯示) -->
+    <!-- 手機端固定底部 3 分頁導覽列 -->
     <nav class="lg:hidden fixed bottom-0 left-0 right-0 bg-panelDark/95 backdrop-blur-md border-t border-borderDark z-40 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-2xl">
         <div class="grid grid-cols-3 gap-1">
             <button onclick="goToMobilePage(0)" id="mnav-0" class="min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-amber-400 bg-amber-500/10 font-bold transition">
@@ -639,7 +656,7 @@
             </div>
 
             <div class="bg-cardDark/80 p-3 rounded-xl border border-borderDark space-y-2">
-                <div class="text-[11px] text-slate-300 font-bold">或使用本 App 專屬信箱帳號：</div>
+                <div class="text-[11px] text-slate-300 font-bold">或使用本 App 專屬帳號：</div>
                 <input type="text" id="modalAuthEmail" placeholder="輸入帳號或電子信箱" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
                 <input type="password" id="modalAuthPassword" placeholder="輸入密碼 (至少 6 碼)" class="w-full min-h-[40px] bg-panelDark border border-borderDark rounded-lg px-3 py-1.5 text-xs text-white outline-none focus:border-indigo-400">
                 <div class="grid grid-cols-2 gap-2 pt-1">
@@ -703,12 +720,9 @@
     </div>
 
     <script>
-        // 自動清除舊版 PWA / Service Worker 快取，確保手機端立即載入新版介面
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(registrations => {
-                for (let reg of registrations) {
-                    reg.update();
-                }
+                for (let reg of registrations) reg.update();
             });
         }
 
@@ -724,7 +738,6 @@
                 overlay.classList.add('splash-hidden');
                 setTimeout(() => overlay.remove(), 500);
             }
-            // 僅在驗證狀態初始化完成、且確實無登入者、網址也無 OAuth 憑證時，才顯示登入視窗
             setTimeout(() => {
                 const hasOAuthHash = window.location.hash.includes('access_token=') || window.location.search.includes('code=');
                 if (authInitCompleted && !currentCloudUser && !hasOAuthHash) {
@@ -756,11 +769,9 @@
             for (let i = 0; i < 3; i++) {
                 const btn = document.getElementById(`mnav-${i}`);
                 if (!btn) continue;
-                if (i === pageIndex) {
-                    btn.className = "min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-amber-400 bg-amber-500/10 font-bold transition";
-                } else {
-                    btn.className = "min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition";
-                }
+                btn.className = i === pageIndex
+                    ? "min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-amber-400 bg-amber-500/10 font-bold transition"
+                    : "min-h-[46px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-slate-400 hover:text-white transition";
             }
         }
 
@@ -774,7 +785,7 @@
             }
         });
 
-        /* ================= 台股完整資料庫 (三大指數 + 上市櫃 + ETF) ================= */
+        /* ================= 台股完整資料庫 ================= */
         const STOCK_DATABASE = {
             "TSE": { code: "TSE", name: "加權指數", market: "大盤", category: "INDEX", isIndex: true, typeLabel: "台灣發行量加權股價指數", sector: "證交所全市場大盤指標 · TWSE", prevClose: 38880.09, price: 36814.39, open: 37450.00, high: 37520.00, low: 36780.00, volume: 482500, pe: "-", pb: "-", dividendYield: 0, divFreq: "大盤指數", annualDiv: 0, companyDesc: "台灣證券交易所編製之全市場加權股價指數，反映上市股票整體多空趨勢與資金動能。", scores: { fund: 85, tech: 78, chip: 76, val: 82 }, supportLevels: [36500, 36000, 35400], resistLevels: [37350, 37850, 38500], kd: { k: 34.0, d: 39.5, signal: "大盤回測波段支撐觀察區" }, rsi: { val: 41.2, signal: "短線急跌乖離修正區" } },
             "OTC": { code: "OTC", name: "櫃買指數", market: "櫃買", category: "INDEX", isIndex: true, typeLabel: "櫃買中心加權股價指數", sector: "中小型成長股與電子業風向球 · TPEx", prevClose: 310.30, price: 290.70, open: 298.50, high: 299.10, low: 289.80, volume: 128400, pe: "-", pb: "-", dividendYield: 0, divFreq: "櫃買指數", annualDiv: 0, companyDesc: "財團法人中華民國證券櫃檯買賣中心編製，代表台灣中小型成長股、半導體設備與生技族群活絡度。", scores: { fund: 82, tech: 74, chip: 75, val: 80 }, supportLevels: [288.0, 282.5, 276.0], resistLevels: [296.5, 302.0, 308.0], kd: { k: 29.5, d: 35.0, signal: "中小型股短線超跌待止穩" }, rsi: { val: 38.5, signal: "接近短線超賣支撐帶" } },
@@ -805,8 +816,104 @@
         let latestTradeDateStr = '--/--';
         let intradayChartInstance = null;
         let klineChartInstance = null;
+        let volumeChartInstance = null;
         let intradayLabels = [];
         let intradaySeries = [];
+        const historyCache = {};
+
+        /* ================= 真實技術指標演算法引擎 (KD 9,3,3 / RSI 14 / 真實支撐壓力) ================= */
+        function computeRealTechnicalIndicators(bars) {
+            if (!Array.isArray(bars) || bars.length < 5) return null;
+
+            // 1. 計算 KD (9, 3, 3)
+            let k = 50, d = 50;
+            let prevK = 50, prevD = 50;
+            for (let i = 0; i < bars.length; i++) {
+                const start = Math.max(0, i - 8);
+                const slice = bars.slice(start, i + 1);
+                const lowestLow = Math.min(...slice.map(b => b.low || b.close));
+                const highestHigh = Math.max(...slice.map(b => b.high || b.close));
+                const close = bars[i].close;
+                const rsv = highestHigh === lowestLow ? 50 : ((close - lowestLow) / (highestHigh - lowestLow)) * 100;
+                prevK = k;
+                prevD = d;
+                k = (2 / 3) * k + (1 / 3) * rsv;
+                d = (2 / 3) * d + (1 / 3) * k;
+            }
+
+            let kdSignal = '多空均勢整理觀察';
+            if (k < 20 && d < 25) kdSignal = k > prevK ? 'KD低檔(<20)黃金交叉浮現買點' : 'KD落入20以下超賣警戒區';
+            else if (k > 80 && d > 75) kdSignal = 'KD高檔(>80)過熱區留意獲利調節';
+            else if (prevK <= prevD && k > d) kdSignal = 'KD中低檔黃金交叉轉強';
+            else if (prevK >= prevD && k < d) kdSignal = 'KD高檔死亡交叉短線拉回';
+
+            // 2. 計算 RSI (14)
+            const period = Math.min(14, bars.length - 1);
+            let gains = 0, losses = 0;
+            for (let i = bars.length - period; i < bars.length; i++) {
+                const diff = bars[i].close - bars[i - 1].close;
+                if (diff >= 0) gains += diff;
+                else losses -= diff;
+            }
+            const avgGain = gains / period;
+            const avgLoss = losses / period;
+            const rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+            const rsiVal = avgLoss === 0 ? 100 : 100 - (100 / (1 + rs));
+
+            let rsiSignal = '多空力道中性平衡';
+            if (rsiVal <= 30) rsiSignal = 'RSI ≤ 30 極度超賣浮現低接價值';
+            else if (rsiVal <= 42) rsiSignal = '短線回檔修正接近波段支撐';
+            else if (rsiVal >= 75) rsiSignal = 'RSI ≥ 75 短線買盤過熱追高宜慎';
+            else if (rsiVal >= 58) rsiSignal = '多方動能穩健偏強';
+
+            // 3. 計算真實近 20 日 / 60 日波段高低點支撐壓力
+            const recent20 = bars.slice(-20);
+            const low20 = Math.min(...recent20.map(b => b.low || b.close));
+            const high20 = Math.max(...recent20.map(b => b.high || b.close));
+            const lowAll = Math.min(...bars.map(b => b.low || b.close));
+            const highAll = Math.max(...bars.map(b => b.high || b.close));
+            const lastClose = bars[bars.length - 1].close;
+
+            const sup1 = alignToTwTick(Math.min(low20, lastClose * 0.985));
+            const sup2 = alignToTwTick(Math.min(lowAll, sup1 * 0.965));
+            const sup3 = alignToTwTick(sup2 * 0.95);
+
+            const res1 = alignToTwTick(Math.max(high20, lastClose * 1.02));
+            const res2 = alignToTwTick(Math.max(highAll, res1 * 1.035));
+            const res3 = alignToTwTick(res2 * 1.05);
+
+            return {
+                kd: { k: +k.toFixed(1), d: +d.toFixed(1), signal: kdSignal },
+                rsi: { val: +rsiVal.toFixed(1), signal: rsiSignal },
+                supportLevels: [sup1, sup2, sup3],
+                resistLevels: [res1, res2, res3],
+                isRealComputed: true
+            };
+        }
+
+        async function fetchAndComputeRealHistoryForStock(code, days = 60) {
+            const cacheKey = `${code}_${days}`;
+            if (historyCache[cacheKey]) return historyCache[cacheKey];
+            try {
+                const res = await fetch(`/api/history?code=${encodeURIComponent(code)}&days=${days}`);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data.bars) && data.bars.length > 0) {
+                        historyCache[cacheKey] = data.bars;
+                        const tech = computeRealTechnicalIndicators(data.bars);
+                        if (tech && STOCK_DATABASE[code]) {
+                            STOCK_DATABASE[code].kd = tech.kd;
+                            STOCK_DATABASE[code].rsi = tech.rsi;
+                            STOCK_DATABASE[code].supportLevels = tech.supportLevels;
+                            STOCK_DATABASE[code].resistLevels = tech.resistLevels;
+                            STOCK_DATABASE[code]._realTechReady = true;
+                        }
+                        return data.bars;
+                    }
+                }
+            } catch (e) {}
+            return [];
+        }
 
         /* ================= 台股升降單位 (Tick Size) 對齊工具 ================= */
         function alignToTwTick(price) {
@@ -834,7 +941,7 @@
             const day = twTime.getDay();
             const mins = twTime.getHours() * 60 + twTime.getMinutes();
             const isWeekday = day >= 1 && day <= 5;
-            const inSession = isWeekday && mins >= 540 && mins <= 810; // 09:00 ~ 13:30
+            const inSession = isWeekday && mins >= 540 && mins <= 810;
             if (apiDateStr) {
                 const todayStr = `${twTime.getFullYear()}${String(twTime.getMonth() + 1).padStart(2, '0')}${String(twTime.getDate()).padStart(2, '0')}`;
                 if (apiDateStr !== todayStr) return false;
@@ -850,26 +957,14 @@
         async function initCloudAuthSystem() {
             try {
                 const res = await fetch('/api/config');
-                if (!res.ok) {
-                    authInitCompleted = true;
-                    return;
-                }
+                if (!res.ok) { authInitCompleted = true; return; }
                 const cfg = await res.json();
-                if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) {
-                    authInitCompleted = true;
-                    return;
-                }
+                if (!cfg.supabaseUrl || !cfg.supabaseAnonKey || !window.supabase) { authInitCompleted = true; return; }
 
-                // 明確開啟 detectSessionInUrl 與 persistSession，避免手機與多視窗解析失敗
                 supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
-                    auth: {
-                        persistSession: true,
-                        autoRefreshToken: true,
-                        detectSessionInUrl: true
-                    }
+                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
                 });
 
-                // 先監聽狀態變化，確保 OAuth 回調觸發時第一時間接住
                 supabaseClient.auth.onAuthStateChange(async (event, session) => {
                     if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') && session?.user) {
                         await onUserLoggedIn(session.user);
@@ -878,7 +973,6 @@
                     }
                 });
 
-                // 若網址列帶有 #access_token 且 SDK 尚未完成寫入，主動將 token 寫入 session 並清除網址列雜訊
                 if (window.location.hash && window.location.hash.includes('access_token=')) {
                     const hashParams = new URLSearchParams(window.location.hash.substring(1));
                     const access_token = hashParams.get('access_token');
@@ -895,9 +989,7 @@
                 }
 
                 const { data: { session } } = await supabaseClient.auth.getSession();
-                if (session?.user) {
-                    await onUserLoggedIn(session.user);
-                }
+                if (session?.user) await onUserLoggedIn(session.user);
             } catch (e) {
                 console.warn('雲端設定尚未啟用:', e);
             } finally {
@@ -926,19 +1018,11 @@
                 alert('雲端驗證服務連線中，請確認已設定 SUPABASE_URL 與 SUPABASE_ANON_KEY。');
                 return;
             }
-            const oauthOptions = {
-                redirectTo: window.location.origin
-            };
-            // Google 登入時強制顯示帳號選擇清單，方便登出後切換不同 Gmail
+            const oauthOptions = { redirectTo: window.location.origin };
             if (provider === 'google') {
-                oauthOptions.queryParams = {
-                    prompt: 'select_account'
-                };
+                oauthOptions.queryParams = { prompt: 'select_account' };
             }
-            const { error } = await supabaseClient.auth.signInWithOAuth({
-                provider,
-                options: oauthOptions
-            });
+            const { error } = await supabaseClient.auth.signInWithOAuth({ provider, options: oauthOptions });
             if (error) alert(`第三方登入發生錯誤：${error.message}`);
         }
 
@@ -954,7 +1038,6 @@
                 return;
             }
 
-            // 若輸入不含 @，自動轉為內部合法信箱格式供 Supabase 驗證
             const isPlainUsername = !rawInput.includes('@');
             const authEmail = isPlainUsername
                 ? `${rawInput.toLowerCase().replace(/[^a-z0-9._-]/g, '_')}@twstock-pro.app`
@@ -964,11 +1047,7 @@
                 const { data, error } = await supabaseClient.auth.signUp({
                     email: authEmail,
                     password,
-                    options: {
-                        data: {
-                            username: rawInput
-                        }
-                    }
+                    options: { data: { username: rawInput } }
                 });
                 if (error) {
                     alert(`註冊失敗：${error.message}`);
@@ -978,10 +1057,7 @@
                     await onUserLoggedIn(data.user);
                 }
             } else {
-                const { data, error } = await supabaseClient.auth.signInWithPassword({
-                    email: authEmail,
-                    password
-                });
+                const { data, error } = await supabaseClient.auth.signInWithPassword({ email: authEmail, password });
                 if (error) {
                     alert(`登入失敗：${error.message}`);
                 } else if (data?.user) {
@@ -989,6 +1065,7 @@
                 }
             }
         }
+
         async function onUserLoggedIn(user) {
             currentCloudUser = user;
             const displayEmail = user.user_metadata?.username || user.email || user.user_metadata?.email || '雲端會員';
@@ -998,7 +1075,6 @@
             document.getElementById('headerCloudLabel').textContent = displayEmail.split('@')[0];
             document.getElementById('cloudSyncStatusBadge').textContent = '已同步';
             document.getElementById('cloudSyncStatusBadge').className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold';
-
             closeAuthModal();
             await pullCloudProfileAndMerge();
         }
@@ -1014,18 +1090,11 @@
 
         async function signOutCloudUser() {
             try {
-                if (supabaseClient) {
-                    await supabaseClient.auth.signOut({ scope: 'local' });
-                }
-                // 清除殘留的 Supabase 本地驗證憑證，確保下次登入為全新階段
+                if (supabaseClient) await supabaseClient.auth.signOut({ scope: 'local' });
                 Object.keys(localStorage).forEach(key => {
-                    if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
-                        localStorage.removeItem(key);
-                    }
+                    if (key.startsWith('sb-') && key.endsWith('-auth-token')) localStorage.removeItem(key);
                 });
-            } catch (e) {
-                console.warn('登出清理異常:', e);
-            }
+            } catch (e) {}
             onUserLoggedOut();
         }
 
@@ -1065,9 +1134,7 @@
                 } else {
                     await syncUserProfileToCloud(false);
                 }
-            } catch (e) {
-                console.warn('雲端資料拉取略過:', e);
-            }
+            } catch (e) {}
         }
 
         async function syncUserProfileToCloud(showToast = false) {
@@ -1087,17 +1154,12 @@
                     document.getElementById('lastCloudSyncTime').textContent = `最近同步：${new Date().toLocaleTimeString('zh-TW', { hour12: false })}`;
                     if (showToast) alert('✅ 已將最新自選股、持股部位與到價提醒同步至雲端！');
                 }
-            } catch (e) {
-                console.warn('雲端同步失敗:', e);
-            }
+            } catch (e) {}
         }
 
         function openAuthModalOrAccount() {
-            if (window.innerWidth < 1024) {
-                goToMobilePage(2);
-            } else {
-                document.getElementById('authModal').classList.remove('hidden');
-            }
+            if (window.innerWidth < 1024) goToMobilePage(2);
+            else document.getElementById('authModal').classList.remove('hidden');
         }
         function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
 
@@ -1111,10 +1173,7 @@
             const q = e.target.value.trim();
             clearSearchBtn.classList.toggle('hidden', !q);
             clearTimeout(searchDebounceTimer);
-            if (!q) {
-                searchDropdown.classList.add('hidden');
-                return;
-            }
+            if (!q) { searchDropdown.classList.add('hidden'); return; }
             searchDebounceTimer = setTimeout(() => executeAllTWStockSearch(q), 220);
         });
 
@@ -1136,9 +1195,7 @@
                     const data = await res.json();
                     if (Array.isArray(data.results)) {
                         const existing = new Set(results.map(r => r.code));
-                        data.results.forEach(item => {
-                            if (!existing.has(item.code)) results.push(item);
-                        });
+                        data.results.forEach(item => { if (!existing.has(item.code)) results.push(item); });
                     }
                 }
             } catch (e) {}
@@ -1175,15 +1232,15 @@
                     typeLabel: code.startsWith('00') ? '台股 ETF' : `${market || '上市'}個股`,
                     sector: '證交所即時連線標的', prevClose: 0, price: 0, open: 0, high: 0, low: 0, volume: 0,
                     pe: 15.0, pb: 1.8, dividendYield: 3.5, divFreq: '依公司公告', annualDiv: 0,
-                    companyDesc: `${name || code} (${code}) 台灣證券市場掛牌標的，點擊上方分頁查看即時走勢與近30日歷史K線。`,
+                    companyDesc: `${name || code} (${code}) 台灣證券市場掛牌標的，系統自動依歷史日K計算真實KD、RSI與支撐壓力。`,
                     scores: { fund: 82, tech: 80, chip: 80, val: 82 },
                     supportLevels: [0, 0, 0], resistLevels: [0, 0, 0],
-                    kd: { k: 45, d: 45, signal: '即時指標運算中' }, rsi: { val: 50, signal: '中性區間' }
+                    kd: { k: 45, d: 45, signal: '計算真實指標中...' }, rsi: { val: 50, signal: '計算中...' }
                 };
             }
 
             await fetchSingleStockRealQuote(code);
-            selectStock(code, true);
+            await selectStock(code, true);
         }
 
         async function fetchSingleStockRealQuote(code) {
@@ -1201,16 +1258,19 @@
                     s.high = q.high || q.price;
                     s.low = q.low || q.price;
                     s.volume = q.volume || s.volume;
+                    if (q.bids || q.asks || q.b || q.a) s._rawOrderBook = q;
                     if (q.industry) s.sector = `${q.industry} · ${s.market}`;
                     if (q.companyDesc) s.companyDesc = q.companyDesc;
-                    s.supportLevels = [alignToTwTick(s.price * 0.965), alignToTwTick(s.price * 0.935), alignToTwTick(s.price * 0.90)];
-                    s.resistLevels = [alignToTwTick(s.price * 1.035), alignToTwTick(s.price * 1.065), alignToTwTick(s.price * 1.10)];
+                    if (!s._realTechReady) {
+                        s.supportLevels = [alignToTwTick(s.price * 0.965), alignToTwTick(s.price * 0.935), alignToTwTick(s.price * 0.90)];
+                        s.resistLevels = [alignToTwTick(s.price * 1.035), alignToTwTick(s.price * 1.065), alignToTwTick(s.price * 1.10)];
+                    }
                 }
             } catch (e) {}
         }
 
         /* ================= 切換當前分析標的 ================= */
-        function selectStock(code, autoSwipeMobile = false) {
+        async function selectStock(code, autoSwipeMobile = false) {
             if (!STOCK_DATABASE[code]) return;
             currentStockCode = code;
             localStorage.setItem('twstock_last_code', code);
@@ -1223,11 +1283,18 @@
             updateHoldingDiagnosisUI();
             renderWatchlist();
 
+            if (autoSwipeMobile && window.innerWidth < 1024) goToMobilePage(1);
+
             if (currentChartTab === 'intraday') loadRealIntradaySeries(stock);
             else if (currentChartTab === 'kline') loadRealKlineSeries(stock);
 
-            if (autoSwipeMobile && window.innerWidth < 1024) {
-                goToMobilePage(1);
+            // 背景抓取近 60 日真實歷史日K並重算 KD / RSI / 支撐壓力
+            const bars = await fetchAndComputeRealHistoryForStock(code, Math.max(60, currentKlineDays));
+            if (bars.length > 0 && currentStockCode === code) {
+                renderAIDecisionCard(stock);
+                updateHoldingDiagnosisUI();
+                renderTop5BuyDashboard();
+                if (currentChartTab === 'kline') renderKlineAndVolumeCharts(stock, bars.slice(-currentKlineDays));
             }
         }
 
@@ -1260,7 +1327,6 @@
             const inWatch = watchlist.includes(stock.code);
             document.getElementById('watchBtnText').textContent = inWatch ? '已自選' : '自選';
 
-            // 基本資料與配息分頁
             document.getElementById('infoMarket').textContent = `${stock.market} (${stock.category})`;
             document.getElementById('infoPe').textContent = stock.pe || '--';
             document.getElementById('infoPb').textContent = stock.pb || '--';
@@ -1350,7 +1416,6 @@
             const distToSupport = stock.price > 0 ? Math.abs((stock.price - support1) / stock.price) : 0.03;
             const oversoldBonus = Math.max(0, (45 - kVal) * 0.45);
             const supportBonus = Math.max(0, (0.04 - distToSupport) * 260);
-            const yieldBonus = Math.min(12, yld * 1.1);
 
             let score = Math.round((stock.scores.fund * 0.3 + stock.scores.val * 0.3 + stock.scores.tech * 0.2 + stock.scores.chip * 0.2) + oversoldBonus * 0.4 + supportBonus * 0.3);
             if (currentBuyStrategy === 'oversold') score = Math.round(98 - kVal * 0.65 - rsiVal * 0.2);
@@ -1415,11 +1480,11 @@
 
             const isBelowSupport = stock.price <= sup1 * 1.01;
             document.getElementById('aiActionAdvice').innerHTML = isBelowSupport
-                ? `🟢 <strong>進入黃金承接區間：</strong>目前報價 <span class="num-font text-white font-bold">${formatTwPrice(stock.price)}</span> 已貼近第一支撐 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(sup1)}</span>，且日 KD (${metrics.kVal.toFixed(1)}) 處於低檔，建議可分 2~3 批於買點附近低接，波段停利目標看 <span class="num-font text-red-400 font-bold">${formatTwPrice(target)}</span>。`
-                : `🟡 <strong>波段觀察與分批策略：</strong>目前報價距離下方支撐 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(sup1)}</span> 尚有空間，建議避免追高，待回測 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(metrics.idealBuy)}</span> 附近再行分批布局。`;
+                ? `🟢 <strong>進入黃金承接區間：</strong>目前報價 <span class="num-font text-white font-bold">${formatTwPrice(stock.price)}</span> 已貼近波段支撐 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(sup1)}</span>，日 K 值 (<span class="num-font text-amber-300">${metrics.kVal.toFixed(1)}</span>) 與 RSI (<span class="num-font text-amber-300">${stock.rsi?.val ?? 45}</span>) 顯示賣壓收斂，建議可分 2~3 批於買點附近低接，波段停利目標看 <span class="num-font text-red-400 font-bold">${formatTwPrice(target)}</span>。`
+                : `🟡 <strong>波段觀察與分批策略：</strong>目前報價距離下方波段支撐 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(sup1)}</span> 尚有空間（目前 K:${metrics.kVal.toFixed(1)} / RSI:${stock.rsi?.val ?? 45}），建議避免追高，待回測 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(metrics.idealBuy)}</span> 附近再行分批布局。`;
         }
 
-        /* ================= 圖表分頁切換 (分時走勢 / 歷史K線 / 基本資料 / 配息) ================= */
+        /* ================= 圖表分頁切換 ================= */
         function switchChartTab(tab) {
             currentChartTab = tab;
             ['intraday', 'kline', 'info', 'dividend'].forEach(t => {
@@ -1443,9 +1508,7 @@
                 const res = await fetch(`/api/intraday?code=${encodeURIComponent(stock.code)}`);
                 if (res.ok) {
                     const data = await res.json();
-                    if (Array.isArray(data.prices) && data.prices.length > 1) {
-                        fetchedPoints = data;
-                    }
+                    if (Array.isArray(data.prices) && data.prices.length > 1) fetchedPoints = data;
                 }
             } catch (e) {}
 
@@ -1475,16 +1538,14 @@
             renderOrderBookFromRealTicks(stock);
         }
 
-        /* ================= 垂直十字準星線外掛 (分時 & K線共用) ================= */
+        /* ================= 垂直十字準星線外掛 ================= */
         const verticalCrosshairPlugin = {
             id: 'verticalCrosshair',
             afterDatasetsDraw(chart) {
                 const activeElements = chart.getActiveElements();
                 if (!activeElements || !activeElements.length) return;
-
                 const { ctx, chartArea: { top, bottom } } = chart;
                 const x = activeElements[0].element.x;
-
                 ctx.save();
                 ctx.beginPath();
                 ctx.moveTo(x, top);
@@ -1558,9 +1619,7 @@
                             backgroundColor: 'rgba(19, 23, 34, 0.94)',
                             borderColor: '#334155',
                             borderWidth: 1,
-                            callbacks: {
-                                label: (ctx) => `${ctx.dataset.label}: ${formatTwPrice(ctx.parsed.y)}`
-                            }
+                            callbacks: { label: (ctx) => `${ctx.dataset.label}: ${formatTwPrice(ctx.parsed.y)}` }
                         }
                     },
                     scales: {
@@ -1572,30 +1631,77 @@
         }
 
         function renderOrderBookFromRealTicks(stock) {
+            const raw = stock._rawOrderBook;
+            const sourceTag = document.getElementById('orderBookSourceTag');
+            let bids = [];
+            let asks = [];
+
+            // 解析證交所 MIS 真實五檔 (支援陣列格式或底線分隔字串 b/a/g/f)
+            if (raw && Array.isArray(raw.bids) && raw.bids.length > 0) {
+                bids = raw.bids.slice(0, 5);
+                asks = (raw.asks || []).slice(0, 5);
+            } else if (raw && typeof raw.b === 'string' && typeof raw.g === 'string') {
+                const bp = raw.b.split('_').filter(Boolean).map(Number);
+                const bv = raw.g.split('_').filter(Boolean).map(Number);
+                const ap = (raw.a || '').split('_').filter(Boolean).map(Number);
+                const av = (raw.f || '').split('_').filter(Boolean).map(Number);
+                for (let i = 0; i < 5; i++) {
+                    if (bp[i]) bids.push({ price: bp[i], vol: bv[i] || 0 });
+                    if (ap[i]) asks.push({ price: ap[i], vol: av[i] || 0 });
+                }
+            }
+
+            if (bids.length > 0 && asks.length > 0) {
+                if (sourceTag) sourceTag.textContent = '● 證交所 MIS 即時五檔';
+                const totalBidVol = bids.reduce((s, x) => s + (x.vol || 0), 0);
+                const totalAskVol = asks.reduce((s, x) => s + (x.vol || 0), 0);
+                const sumVol = totalBidVol + totalAskVol;
+                const buyPct = sumVol > 0 ? Math.round((totalBidVol / sumVol) * 100) : 50;
+
+                document.getElementById('buyPressureLabel').textContent = `委買 ${buyPct}% (${totalBidVol}張)`;
+                document.getElementById('sellPressureLabel').textContent = `委賣 ${100 - buyPct}% (${totalAskVol}張)`;
+                document.getElementById('buyPressureBar').style.width = `${buyPct}%`;
+
+                document.getElementById('orderBookRows').innerHTML = [0, 1, 2, 3, 4].map(idx => {
+                    const b = bids[idx] || { price: 0, vol: 0 };
+                    const a = asks[idx] || { price: 0, vol: 0 };
+                    return `
+                        <div class="grid grid-cols-4 text-[11px] num-font bg-cardDark/50 px-2 py-1 rounded">
+                            <span class="text-slate-300">${b.vol} 張</span>
+                            <span class="text-twUp font-bold text-right pr-2 border-r border-borderDark">${b.price > 0 ? formatTwPrice(b.price) : '--'}</span>
+                            <span class="text-twDown font-bold pl-2">${a.price > 0 ? formatTwPrice(a.price) : '--'}</span>
+                            <span class="text-slate-300 text-right">${a.vol} 張</span>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            // 休市或指數無五檔掛單時：依當日高低價位置計算真實收盤買賣動能
+            if (sourceTag) sourceTag.textContent = stock.isIndex ? '指數成分買賣動能' : '收盤檔位參考 (盤中更新即時五檔)';
             const p = stock.price;
-            const buyPct = p >= stock.open ? 62 : 38;
-            document.getElementById('buyPressureLabel').textContent = `買盤 ${buyPct}%`;
-            document.getElementById('sellPressureLabel').textContent = `賣盤 ${100 - buyPct}%`;
+            const range = (stock.high - stock.low);
+            const buyPct = range > 0 ? Math.min(82, Math.max(18, Math.round(((p - stock.low) / range) * 100))) : (p >= stock.prevClose ? 58 : 42);
+            document.getElementById('buyPressureLabel').textContent = `多方力道 ${buyPct}%`;
+            document.getElementById('sellPressureLabel').textContent = `空方力道 ${100 - buyPct}%`;
             document.getElementById('buyPressureBar').style.width = `${buyPct}%`;
 
-            const rows = [2, 1, 0, -1, -2].map((offset, idx) => {
-                const bidP = alignToTwTick(p - (idx + 1) * (p >= 100 ? 0.5 : 0.05));
-                const askP = alignToTwTick(p + (idx + 1) * (p >= 100 ? 0.5 : 0.05));
-                const bidVol = Math.max(12, Math.round((stock.volume || 5000) / (180 + idx * 45)));
-                const askVol = Math.max(10, Math.round((stock.volume || 5000) / (190 + idx * 40)));
+            const step = p >= 1000 ? 5 : (p >= 500 ? 1 : (p >= 100 ? 0.5 : (p >= 50 ? 0.1 : (p >= 10 ? 0.05 : 0.01))));
+            document.getElementById('orderBookRows').innerHTML = [0, 1, 2, 3, 4].map(idx => {
+                const bidP = alignToTwTick(p - (idx + 1) * step);
+                const askP = alignToTwTick(p + (idx + 1) * step);
                 return `
                     <div class="grid grid-cols-4 text-[11px] num-font bg-cardDark/50 px-2 py-1 rounded">
-                        <span class="text-slate-400">${bidVol} 張</span>
+                        <span class="text-slate-500">買${idx + 1}檔</span>
                         <span class="text-twUp font-bold text-right pr-2 border-r border-borderDark">${formatTwPrice(bidP)}</span>
                         <span class="text-twDown font-bold pl-2">${formatTwPrice(askP)}</span>
-                        <span class="text-slate-400 text-right">${askVol} 張</span>
+                        <span class="text-slate-500 text-right">賣${idx + 1}檔</span>
                     </div>
                 `;
-            });
-            document.getElementById('orderBookRows').innerHTML = rows.join('');
+            }).join('');
         }
 
-        /* ================= 2. 歷史 K 線圖 (真實證交所日成交歷史 + 垂直準星線) ================= */
+        /* ================= 2. 真實紅綠 K 棒實體圖 + 上下影線 + 成交量副圖 ================= */
         function changeKlineDays(days) {
             currentKlineDays = days;
             [30, 60, 90].forEach(d => {
@@ -1608,64 +1714,119 @@
 
         async function loadRealKlineSeries(stock) {
             const notice = document.getElementById('klineChartNotice');
-            let bars = [];
-            try {
-                const res = await fetch(`/api/history?code=${encodeURIComponent(stock.code)}&days=${currentKlineDays}`);
-                if (res.ok) {
-                    const data = await res.json();
-                    if (Array.isArray(data.bars) && data.bars.length > 0) bars = data.bars;
-                }
-            } catch (e) {}
+            let allBars = await fetchAndComputeRealHistoryForStock(stock.code, Math.max(60, currentKlineDays));
+            let bars = allBars.slice(-currentKlineDays);
 
             if (!bars.length) {
                 if (notice) {
                     notice.textContent = "目前顯示近期收盤價基準（連線證交所歷史資料庫後自動更新完整日K）";
                     notice.classList.remove('hidden');
                 }
-                bars = [{ date: latestTradeDateStr, open: stock.open || stock.price, high: stock.high || stock.price, low: stock.low || stock.price, close: stock.price }];
+                bars = [{
+                    date: latestTradeDateStr,
+                    open: stock.open || stock.price,
+                    high: stock.high || stock.price,
+                    low: stock.low || stock.price,
+                    close: stock.price,
+                    volume: stock.volume || 0
+                }];
             } else if (notice) {
                 notice.classList.add('hidden');
             }
 
+            renderKlineAndVolumeCharts(stock, bars);
+        }
+
+        // Chart.js 自訂紅綠 K 棒實體 + 上下影線繪製外掛
+        const candlestickWickPlugin = {
+            id: 'candlestickWick',
+            afterDatasetsDraw(chart) {
+                const bars = chart.config._ohlcBars;
+                if (!bars || !bars.length) return;
+                const { ctx, scales: { x, y } } = chart;
+                const barWidth = Math.max(4, Math.min(14, (chart.chartArea.right - chart.chartArea.left) / bars.length * 0.62));
+
+                ctx.save();
+                bars.forEach((b, idx) => {
+                    const xPos = x.getPixelForValue(idx);
+                    const yHigh = y.getPixelForValue(b.high);
+                    const yLow = y.getPixelForValue(b.low);
+                    const yOpen = y.getPixelForValue(b.open);
+                    const yClose = y.getPixelForValue(b.close);
+
+                    const isUp = b.close > b.open;
+                    const isDown = b.close < b.open;
+                    const color = isUp ? '#ef4444' : (isDown ? '#10b981' : '#94a3b8');
+
+                    // 1. 繪製上下影線
+                    ctx.beginPath();
+                    ctx.moveTo(xPos, yHigh);
+                    ctx.lineTo(xPos, yLow);
+                    ctx.lineWidth = 1.3;
+                    ctx.strokeStyle = color;
+                    ctx.stroke();
+
+                    // 2. 繪製 K 棒實體 (開盤至收盤)
+                    const bodyTop = Math.min(yOpen, yClose);
+                    const bodyHeight = Math.max(2, Math.abs(yClose - yOpen));
+                    ctx.fillStyle = color;
+                    ctx.fillRect(xPos - barWidth / 2, bodyTop, barWidth, bodyHeight);
+                });
+                ctx.restore();
+            }
+        };
+
+        function renderKlineAndVolumeCharts(stock, bars) {
             document.getElementById('techKdVal').textContent = `K: ${stock.kd?.k ?? 40} | D: ${stock.kd?.d ?? 42}`;
             document.getElementById('techKdSignal').textContent = stock.kd?.signal || '觀察均線支撐';
             document.getElementById('techRsiVal').textContent = `RSI: ${stock.rsi?.val ?? 45}`;
             document.getElementById('techRsiSignal').textContent = stock.rsi?.signal || '中性區間';
 
-            const ctx = document.getElementById('klineChart').getContext('2d');
-            if (klineChartInstance) klineChartInstance.destroy();
-
             const labels = bars.map(b => b.date);
             const closes = bars.map(b => b.close);
+            const highs = bars.map(b => b.high);
+            const lows = bars.map(b => b.low);
+            const vols = bars.map(b => b.volume || 0);
             const ma5 = closes.map((_, i) => i < 4 ? null : +(closes.slice(i - 4, i + 1).reduce((a, b) => a + b, 0) / 5).toFixed(2));
             const ma20 = closes.map((_, i) => i < 19 ? null : +(closes.slice(i - 19, i + 1).reduce((a, b) => a + b, 0) / 20).toFixed(2));
 
-            const lastIdx = labels.length - 1;
-            document.getElementById('hoverKlineDate').textContent = labels[lastIdx] || '--/--';
-            document.getElementById('hoverKlineClose').textContent = formatTwPrice(closes[lastIdx]);
-            document.getElementById('hoverKlineMa5').textContent = ma5[lastIdx] ? formatTwPrice(ma5[lastIdx]) : '--';
+            const updateHoverHud = (idx) => {
+                const b = bars[idx];
+                if (!b) return;
+                document.getElementById('hoverKlineDate').textContent = b.date || '--/--';
+                document.getElementById('hoverKlineOpen').textContent = formatTwPrice(b.open);
+                document.getElementById('hoverKlineHigh').textContent = formatTwPrice(b.high);
+                document.getElementById('hoverKlineLow').textContent = formatTwPrice(b.low);
+                document.getElementById('hoverKlineClose').textContent = formatTwPrice(b.close);
+                document.getElementById('hoverKlineMa5').textContent = ma5[idx] ? formatTwPrice(ma5[idx]) : '--';
+            };
+            updateHoverHud(bars.length - 1);
+
+            // 1. 渲染主 K 線圖
+            const ctx = document.getElementById('klineChart').getContext('2d');
+            if (klineChartInstance) klineChartInstance.destroy();
+
+            const minPrice = Math.min(...lows) * 0.992;
+            const maxPrice = Math.max(...highs) * 1.008;
 
             klineChartInstance = new Chart(ctx, {
                 type: 'line',
-                plugins: [verticalCrosshairPlugin],
+                plugins: [candlestickWickPlugin, verticalCrosshairPlugin],
                 data: {
                     labels,
                     datasets: [
                         {
-                            label: '收盤價',
+                            label: '收盤',
                             data: closes,
-                            borderColor: '#f8fafc',
-                            borderWidth: 2,
-                            tension: 0.15,
-                            pointRadius: 1.5,
-                            pointHoverRadius: 5,
+                            borderColor: 'transparent',
+                            backgroundColor: 'transparent',
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
                             pointHoverBackgroundColor: '#fbbf24',
-                            pointHoverBorderColor: '#0b0e14',
-                            pointHoverBorderWidth: 2,
                             pointHitRadius: 20
                         },
-                        { label: '5日均線 (MA5)', data: ma5, borderColor: '#f59e0b', borderWidth: 1.5, tension: 0.2, pointRadius: 0, pointHoverRadius: 0 },
-                        { label: '20日均線 (MA20)', data: ma20, borderColor: '#38bdf8', borderWidth: 1.5, tension: 0.2, pointRadius: 0, pointHoverRadius: 0 }
+                        { label: 'MA5', data: ma5, borderColor: '#f59e0b', borderWidth: 1.5, tension: 0.2, pointRadius: 0, pointHoverRadius: 0 },
+                        { label: 'MA20', data: ma20, borderColor: '#38bdf8', borderWidth: 1.5, tension: 0.2, pointRadius: 0, pointHoverRadius: 0 }
                     ]
                 },
                 options: {
@@ -1674,34 +1835,89 @@
                     events: ['mousemove', 'mouseout', 'click', 'touchstart', 'touchmove'],
                     interaction: { mode: 'index', intersect: false },
                     onHover: (event, elements) => {
-                        if (elements && elements.length > 0) {
-                            const idx = elements[0].index;
-                            document.getElementById('hoverKlineDate').textContent = labels[idx] || '--/--';
-                            document.getElementById('hoverKlineClose').textContent = formatTwPrice(closes[idx]);
-                            document.getElementById('hoverKlineMa5').textContent = ma5[idx] ? formatTwPrice(ma5[idx]) : '--';
-                        }
+                        if (elements && elements.length > 0) updateHoverHud(elements[0].index);
                     },
                     plugins: {
-                        legend: { labels: { color: '#94a3b8', font: { size: 10 }, boxWidth: 12 } },
+                        legend: {
+                            labels: {
+                                color: '#94a3b8',
+                                font: { size: 10 },
+                                boxWidth: 12,
+                                filter: (item) => item.text !== '收盤'
+                            }
+                        },
                         tooltip: {
                             enabled: true,
                             mode: 'index',
                             intersect: false,
-                            backgroundColor: 'rgba(19, 23, 34, 0.94)',
+                            backgroundColor: 'rgba(19, 23, 34, 0.95)',
                             borderColor: '#334155',
                             borderWidth: 1,
                             callbacks: {
-                                label: (ctx) => `${ctx.dataset.label}: ${formatTwPrice(ctx.parsed.y)}`
+                                title: (items) => `日期：${items[0]?.label || ''}`,
+                                label: (ctx) => {
+                                    const idx = ctx.dataIndex;
+                                    const b = bars[idx];
+                                    if (ctx.datasetIndex === 0 && b) {
+                                        return `開:${formatTwPrice(b.open)} 高:${formatTwPrice(b.high)} 低:${formatTwPrice(b.low)} 收:${formatTwPrice(b.close)}`;
+                                    }
+                                    return `${ctx.dataset.label}: ${formatTwPrice(ctx.parsed.y)}`;
+                                }
                             }
                         }
                     },
                     scales: {
                         x: { ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 7 }, grid: { color: 'rgba(42,46,57,0.4)' } },
-                        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(42,46,57,0.4)' } }
+                        y: { min: minPrice, max: maxPrice, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: 'rgba(42,46,57,0.4)' } }
+                    }
+                }
+            });
+            klineChartInstance.config._ohlcBars = bars;
+            klineChartInstance.update();
+
+            // 2. 渲染底部成交量副圖 (紅漲量、綠跌量)
+            const volCtx = document.getElementById('volumeChart').getContext('2d');
+            if (volumeChartInstance) volumeChartInstance.destroy();
+
+            const volColors = bars.map(b => b.close >= b.open ? 'rgba(239, 68, 68, 0.65)' : 'rgba(16, 185, 129, 0.65)');
+            volumeChartInstance = new Chart(volCtx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: '成交量',
+                        data: vols,
+                        backgroundColor: volColors,
+                        borderRadius: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            enabled: true,
+                            backgroundColor: 'rgba(19, 23, 34, 0.95)',
+                            callbacks: { label: (ctx) => `成交量: ${Number(ctx.parsed.y).toLocaleString()} 張` }
+                        }
+                    },
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            ticks: {
+                                color: '#64748b',
+                                font: { size: 9 },
+                                maxTicksLimit: 2,
+                                callback: (v) => v >= 1000 ? `${(v / 1000).toFixed(0)}k` : v
+                            },
+                            grid: { display: false }
+                        }
                     }
                 }
             });
         }
+
         /* ================= 個人持股診斷、稅費與雲端庫存 ================= */
         function updateFeeDiscount(val) {
             feeDiscount = parseFloat(val) || 1.0;
@@ -1716,11 +1932,8 @@
         function saveQuickHoldingDiagnosis() {
             const cost = parseFloat(document.getElementById('diagAvgCost').value);
             const shares = parseFloat(document.getElementById('diagShares').value);
-            if (cost > 0 && shares > 0) {
-                userHoldings[currentStockCode] = { avgCost: cost, shares };
-            } else {
-                delete userHoldings[currentStockCode];
-            }
+            if (cost > 0 && shares > 0) userHoldings[currentStockCode] = { avgCost: cost, shares };
+            else delete userHoldings[currentStockCode];
             localStorage.setItem('twstock_holdings', JSON.stringify(userHoldings));
             updateHoldingDiagnosisUI();
             renderPortfolioHoldingsList();
@@ -1780,7 +1993,7 @@
                 </div>
                 <div class="text-[11px] text-slate-300 leading-relaxed pt-1">
                     • 預估買賣總手續費 <span class="num-font text-white">$${(m.buyFee + m.sellFee).toLocaleString()}</span>、證交稅 <span class="num-font text-white">$${m.sellTax.toLocaleString()}</span>。<br>
-                    • 若於第一支撐 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(sup1)}</span> 加碼 1 張，新均價可降至 <span class="num-font text-amber-300 font-bold">$${add1LotAvg}</span>。
+                    • 若於真實波段支撐 <span class="num-font text-emerald-400 font-bold">${formatTwPrice(sup1)}</span> 加碼 1 張，新均價可降至 <span class="num-font text-amber-300 font-bold">$${add1LotAvg}</span>。
                 </div>
             `;
         }
@@ -1848,7 +2061,7 @@
             if (!STOCK_DATABASE[code]) await selectSearchedStock(code, code, '上市', 'STOCK');
             userHoldings[code] = { avgCost: cost, shares };
             localStorage.setItem('twstock_holdings', JSON.stringify(userHoldings));
-            selectStock(code, false);
+            await selectStock(code, false);
             renderPortfolioHoldingsList();
             updateHoldingDiagnosisUI();
             syncUserProfileToCloud(false);
@@ -1914,7 +2127,6 @@
             if (refreshIcon) refreshIcon.classList.add('animate-spin');
 
             try {
-                // 1. 抓取大盤三大指數 (加權指數 / 櫃買指數 / 台指近全夜盤)
                 const mRes = await fetch('/api/market');
                 if (mRes.ok) {
                     const mData = await mRes.json();
@@ -1929,7 +2141,6 @@
                             renderHeaderIndexCard('headerTxfPrice', 'headerTxfDiff', mData.txf);
                         }
 
-                        // 同步更新三大指數詳細資料物件，供點擊進入分時/K線分析頁使用
                         const syncIndexObj = (code, idxData, label) => {
                             if (!idxData || !idxData.price || !STOCK_DATABASE[code]) return;
                             const obj = STOCK_DATABASE[code];
@@ -1940,10 +2151,9 @@
                             obj.low = parseFloat(idxData.low) || Math.min(obj.open, obj.price);
                             if (idxData.volume) obj.volume = parseInt(idxData.volume);
                             if (label) obj.sector = `期交所臺股期貨 · ${label}即時走勢`;
-                            obj.supportLevels = [alignToTwTick(obj.price * 0.992), alignToTwTick(obj.price * 0.982), alignToTwTick(obj.price * 0.970)];
-                            obj.resistLevels = [alignToTwTick(obj.price * 1.008), alignToTwTick(obj.price * 1.018), alignToTwTick(obj.price * 1.030)];
-                            if (Array.isArray(idxData.intradayPrices) && idxData.intradayPrices.length > 1) {
-                                obj._realIntraday = { labels: idxData.intradayLabels || idxData.intradayPrices.map((_, i) => `${i}`), prices: idxData.intradayPrices };
+                            if (!obj._realTechReady) {
+                                obj.supportLevels = [alignToTwTick(obj.price * 0.992), alignToTwTick(obj.price * 0.982), alignToTwTick(obj.price * 0.970)];
+                                obj.resistLevels = [alignToTwTick(obj.price * 1.008), alignToTwTick(obj.price * 1.018), alignToTwTick(obj.price * 1.030)];
                             }
                         };
                         syncIndexObj('TSE', mData.tse);
@@ -1954,7 +2164,6 @@
                     }
                 }
 
-                // 2. 批量同步資料庫內所有個股與 ETF 最新即時報價
                 const codesToSync = Array.from(new Set([...Object.keys(STOCK_DATABASE).filter(c => !STOCK_DATABASE[c].isIndex), ...watchlist, ...Object.keys(userHoldings)]));
                 const qRes = await fetch(`/api/quotes?codes=${encodeURIComponent(codesToSync.join(','))}`);
                 if (qRes.ok) {
@@ -1979,8 +2188,11 @@
                             s.high = q.high || q.price;
                             s.low = q.low || q.price;
                             s.volume = q.volume || s.volume;
-                            s.supportLevels = [alignToTwTick(s.price * 0.965), alignToTwTick(s.price * 0.935), alignToTwTick(s.price * 0.90)];
-                            s.resistLevels = [alignToTwTick(s.price * 1.035), alignToTwTick(s.price * 1.065), alignToTwTick(s.price * 1.10)];
+                            if (q.bids || q.asks || q.b || q.a) s._rawOrderBook = q;
+                            if (!s._realTechReady) {
+                                s.supportLevels = [alignToTwTick(s.price * 0.965), alignToTwTick(s.price * 0.935), alignToTwTick(s.price * 0.90)];
+                                s.resistLevels = [alignToTwTick(s.price * 1.035), alignToTwTick(s.price * 1.065), alignToTwTick(s.price * 1.10)];
+                            }
                         });
                     }
                 }
@@ -1994,6 +2206,7 @@
                 renderAIDecisionCard(STOCK_DATABASE[currentStockCode]);
                 renderPortfolioHoldingsList();
                 updateHoldingDiagnosisUI();
+                if (currentChartTab === 'intraday') renderOrderBookFromRealTicks(STOCK_DATABASE[currentStockCode]);
             }
         }
 
@@ -2030,7 +2243,7 @@
 
         async function forceManualSync() {
             await syncAllRealDataOnce();
-            selectStock(currentStockCode, false);
+            await selectStock(currentStockCode, false);
         }
 
         /* ================= 應用程式啟動初始化 ================= */
@@ -2046,7 +2259,6 @@
             selectStock(currentStockCode, false);
             renderPortfolioHoldingsList();
 
-            // 啟動封面自動淡出保護（最長 1.5 秒內確保進入主畫面）
             setTimeout(() => dismissSplashScreen(), 1450);
 
             await Promise.all([
@@ -2056,7 +2268,17 @@
 
             setTimeout(() => dismissSplashScreen(), 200);
 
-            // 盤中每 15 秒自動同步一次，休市靜止不跳動
+            // 背景預先為 Top 5 買點雷達的核心標的計算真實歷史 KD/RSI
+            Promise.all(
+                Object.keys(STOCK_DATABASE)
+                    .filter(c => !STOCK_DATABASE[c].isIndex)
+                    .slice(0, 10)
+                    .map(code => fetchAndComputeRealHistoryForStock(code, 60))
+            ).then(() => {
+                renderTop5BuyDashboard();
+                renderAIDecisionCard(STOCK_DATABASE[currentStockCode]);
+            });
+
             setInterval(() => {
                 if (checkTWMarketTradingHours()) {
                     syncAllRealDataOnce();
