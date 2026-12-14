@@ -2116,10 +2116,12 @@
                 localStorage.setItem('tw_last_code', currentStockCode);
             }
             updateAlertBadge();
-            await renderRadarList();
-            await selectStock(currentStockCode, false);
-            await renderWatchlist();
-            await renderPortfolio();
+            await Promise.all([
+                renderRadarList(),
+                selectStock(currentStockCode, false),
+                renderWatchlist(),
+                renderPortfolio()
+            ]);
         }
 
         async function loadCloudDataFromSupabase() {
@@ -2438,20 +2440,63 @@
             }
         }, 15 * 60 * 1000);
 
+        // 新增：將上次的報價與大盤快照存入 localStorage，下次打開 0.1 秒秒開
+        function saveLastUiSnapshot() {
+            try {
+                localStorage.setItem('tw_ui_snapshot_v1', JSON.stringify({
+                    market: marketSnapshot,
+                    quotes: quoteCache,
+                    scan: scanMetricsCache,
+                    ts: Date.now()
+                }));
+            } catch (e) {}
+        }
+
+        function restoreLastUiSnapshot() {
+            try {
+                const raw = localStorage.getItem('tw_ui_snapshot_v1');
+                if (!raw) return false;
+                const snap = JSON.parse(raw);
+                if (snap.market) marketSnapshot = snap.market;
+                if (snap.quotes) Object.assign(quoteCache, snap.quotes);
+                if (snap.scan) Object.assign(scanMetricsCache, snap.scan);
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
             document.getElementById('brokerDiscountInput').value = brokerDiscount;
             updateAlertBadge();
 
-            setTimeout(hideSplashOverlay, 500);
+            // 1. 若本機有上次快取，立刻畫出大盤、雷達、自選與持股（0.2 秒秒開，不需等網路）
+            const hasCache = restoreLastUiSnapshot();
+            if (hasCache) {
+                if (marketSnapshot) {
+                    document.getElementById('marketDateBadge').textContent = marketSnapshot.tradeDate || '--/--';
+                    document.getElementById('marketStatusLabel').textContent = `快取資料 (${marketSnapshot.tradeDate}) · 背景更新中...`;
+                }
+                renderWatchlist();
+                renderPortfolio();
+                setTimeout(hideSplashOverlay, 150); // 有快取時啟動封面縮短至 0.15 秒
+            } else {
+                setTimeout(hideSplashOverlay, 500);
+            }
 
-            await initSupabase();
-            await updateMarketIndices();
-            await renderRadarList();
-            await selectStock(currentStockCode, false);
-            await renderWatchlist();
-            await renderPortfolio();
+            // 2. 所有網路請求改為「同時平行發出」，不再一個等一個
+            await Promise.all([
+                initSupabase(),
+                updateMarketIndices(),
+                renderRadarList(),
+                selectStock(currentStockCode, false),
+                renderWatchlist(),
+                renderPortfolio()
+            ]);
+
             await checkPriceAlertsTrigger();
+            saveLastUiSnapshot(); // 背景更新完畢後寫入最新快取供下次秒開
         });
     </script>
 </body>
