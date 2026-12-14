@@ -682,8 +682,10 @@ self.addEventListener('activate', (event) => {
     def handle_market(self):
         """完全使用 TWSE / TPEx / TAIFEX 官方盤後 OpenAPI（3 執行緒平行抓取）"""
         now_ts = time.time()
+        tw_hour = (datetime.utcnow() + timedelta(hours=8)).hour
+        effective_ttl = 180 if 13 <= tw_hour <= 16 else MARKET_TTL
         with CACHE_LOCK:
-            if MARKET_CACHE["data"] and (now_ts - MARKET_CACHE["ts"] < MARKET_TTL):
+            if MARKET_CACHE["data"] and (now_ts - MARKET_CACHE["ts"] < effective_ttl):
                 self.send_json(MARKET_CACHE["data"])
                 return
 
@@ -780,8 +782,6 @@ self.addEventListener('activate', (event) => {
                 if tx_night_candidates:
                     tx_night_candidates.sort(key=lambda x: (x["date"], x["vol"]), reverse=True)
                     txf_obj = tx_night_candidates[0]["data"]
-            except Exception:
-                pass
             except Exception:
                 pass
 
@@ -881,12 +881,9 @@ self.addEventListener('activate', (event) => {
         target_codes = sorted(codes[:20])
         cache_key = ",".join(target_codes)
         now_ts = time.time()
-        # 台灣時間 13:30 ~ 16:30 為官方盤後結算更新時段，快取縮短為 3 分鐘，其餘時段 30 分鐘
-        tw_hour = (datetime.utcnow() + timedelta(hours=8)).hour
-        effective_ttl = 180 if 13 <= tw_hour <= 16 else MARKET_TTL
         with CACHE_LOCK:
-            if MARKET_CACHE["data"] and (now_ts - MARKET_CACHE["ts"] < effective_ttl):
-                self.send_json(MARKET_CACHE["data"])
+            if TOP5_CACHE["data"] and TOP5_CACHE["key"] == cache_key and (now_ts - TOP5_CACHE["ts"] < TOP5_TTL):
+                self.send_json({"status": "ok", "details": TOP5_CACHE["data"]})
                 return
 
         def fetch_one(c):
