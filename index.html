@@ -2440,13 +2440,19 @@
             }
         }, 15 * 60 * 1000);
 
-        // 新增：將上次的報價與大盤快照存入 localStorage，下次打開 0.1 秒秒開
+        // 1. 完整保存大盤、報價、雷達指標與個股 K 線詳情至本機
         function saveLastUiSnapshot() {
             try {
-                localStorage.setItem('tw_ui_snapshot_v1', JSON.stringify({
+                // 只保留最近查過的 10 檔個股 detail 避免超過 localStorage 容量上限
+                const slimDetails = {};
+                Object.keys(detailCache).slice(-10).forEach(k => {
+                    slimDetails[k] = detailCache[k];
+                });
+                localStorage.setItem('tw_ui_snapshot_v2', JSON.stringify({
                     market: marketSnapshot,
                     quotes: quoteCache,
                     scan: scanMetricsCache,
+                    details: slimDetails,
                     ts: Date.now()
                 }));
             } catch (e) {}
@@ -2454,16 +2460,41 @@
 
         function restoreLastUiSnapshot() {
             try {
-                const raw = localStorage.getItem('tw_ui_snapshot_v1');
+                const raw = localStorage.getItem('tw_ui_snapshot_v2');
                 if (!raw) return false;
                 const snap = JSON.parse(raw);
                 if (snap.market) marketSnapshot = snap.market;
                 if (snap.quotes) Object.assign(quoteCache, snap.quotes);
                 if (snap.scan) Object.assign(scanMetricsCache, snap.scan);
+                if (snap.details) Object.assign(detailCache, snap.details);
                 return true;
             } catch (e) {
                 return false;
             }
+        }
+
+        // 新增：直接用快取資料把大盤三指數畫出來（不等網路）
+        function renderMarketFromCache() {
+            if (!marketSnapshot) return;
+            document.getElementById('marketDateBadge').textContent = marketSnapshot.tradeDate || '--/--';
+            document.getElementById('marketStatusLabel').textContent = `盤後快取 (${marketSnapshot.tradeDate}) · 同步中...`;
+            const map = [
+                { obj: marketSnapshot.tse, pId: 'idxTsePrice', dId: 'idxTseDiff' },
+                { obj: marketSnapshot.otc, pId: 'idxOtcPrice', dId: 'idxOtcDiff' },
+                { obj: marketSnapshot.txf, pId: 'idxTxfPrice', dId: 'idxTxfDiff' }
+            ];
+            map.forEach(({ obj, pId, dId }) => {
+                if (!obj) return;
+                const pEl = document.getElementById(pId);
+                const dEl = document.getElementById(dId);
+                const cls = getColorClass(obj.diff);
+                pEl.textContent = fmtPrice(obj.price);
+                pEl.className = `num-font font-extrabold text-xs sm:text-sm ${cls}`;
+                const arrow = obj.diff > 0 ? '▲' : (obj.diff < 0 ? '▼' : '▬');
+                const sign = obj.diff > 0 ? '+' : '';
+                dEl.textContent = `${arrow}${sign}${fmtPrice(obj.diff)}(${sign}${Number(obj.pct).toFixed(2)}%)`;
+                dEl.className = `num-font text-[9.5px] sm:text-xs tracking-tighter whitespace-nowrap ${cls}`;
+            });
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
@@ -2471,21 +2502,22 @@
             document.getElementById('brokerDiscountInput').value = brokerDiscount;
             updateAlertBadge();
 
-            // 1. 若本機有上次快取，立刻畫出大盤、雷達、自選與持股（0.2 秒秒開，不需等網路）
+            // 【第 1 階段：0.05 秒】若有快取，立刻畫出全站所有畫面（大盤、個股K線、自選、持股）
             const hasCache = restoreLastUiSnapshot();
             if (hasCache) {
-                if (marketSnapshot) {
-                    document.getElementById('marketDateBadge').textContent = marketSnapshot.tradeDate || '--/--';
-                    document.getElementById('marketStatusLabel').textContent = `快取資料 (${marketSnapshot.tradeDate}) · 背景更新中...`;
-                }
+                renderMarketFromCache();
                 renderWatchlist();
                 renderPortfolio();
-                setTimeout(hideSplashOverlay, 150); // 有快取時啟動封面縮短至 0.15 秒
+                // 若快取裡有當前股票詳情，直接先畫出個股畫面與 K 線
+                if (quoteCache[currentStockCode] && detailCache[currentStockCode]) {
+                    selectStock(currentStockCode, false);
+                }
+                setTimeout(hideSplashOverlay, 100);
             } else {
-                setTimeout(hideSplashOverlay, 500);
+                setTimeout(hideSplashOverlay, 400);
             }
 
-            // 2. 所有網路請求改為「同時平行發出」，不再一個等一個
+            // 【第 2 階段：背景平行更新】不阻塞畫面，所有 API 同時向後端請求最新數據
             await Promise.all([
                 initSupabase(),
                 updateMarketIndices(),
@@ -2496,7 +2528,7 @@
             ]);
 
             await checkPriceAlertsTrigger();
-            saveLastUiSnapshot(); // 背景更新完畢後寫入最新快取供下次秒開
+            saveLastUiSnapshot();
         });
     </script>
 </body>

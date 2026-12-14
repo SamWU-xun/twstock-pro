@@ -324,6 +324,12 @@ def load_all_tw_securities():
             ex.submit(load_otc_dividends)
 
         print(f"[完成] 已載入全台 {len(ALL_SECURITIES)} 檔標的與 {len(FUNDAMENTAL_CACHE)} 檔真實基本面/股利開放資料！")
+# 新增：背景預熱前 10 檔指標股，讓使用者點開秒回
+      hot_codes = ["2330", "2317", "2454", "2308", "2382", "2881", "2882", "0050", "0056", "00878", "00919", "00929"]
+      with ThreadPoolExecutor(max_workers=3) as pre_ex:
+          for hc in hot_codes:
+              pre_ex.submit(get_real_kline, hc)
+              pre_ex.submit(get_real_valuation, hc)
     finally:
         with LOAD_LOCK:
             IS_LOADING_SECURITIES = False
@@ -406,7 +412,7 @@ def get_real_kline(code):
     market = sec.get("market", "上市")
     today = datetime.now()
     months = []
-    for delta_m in [4, 3, 2, 1, 0]:
+    for delta_m in [2, 1, 0]:
         dt = today.replace(day=15) - timedelta(days=delta_m * 30)
         ym = dt.strftime("%Y%m01")
         if ym not in months:
@@ -885,7 +891,7 @@ self.addEventListener('activate', (event) => {
             return c, item
 
         details = {}
-        with ThreadPoolExecutor(max_workers=6) as executor:
+        with ThreadPoolExecutor(max_workers=4) as executor:
             futures = [executor.submit(fetch_one, c) for c in target_codes]
             for fut in futures:
                 try:
