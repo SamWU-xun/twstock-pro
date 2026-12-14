@@ -695,25 +695,42 @@ self.addEventListener('activate', (event) => {
         except Exception:
             pass
 
+        # 3. 期交所「台指近全」（近月 TX 合約，優先取盤後夜盤時段，其次為一般日盤）
         try:
             data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=8)
+            tx_night = None
+            tx_day = None
             for row in data:
-                if str(row.get("Contract", "")).strip() == "TX" and str(row.get("TradingSession", "")).strip() == "一般":
+                contract = str(row.get("Contract", "")).strip()
+                contract_month = str(row.get("ContractMonth(Week)", "")).strip()
+                session = str(row.get("TradingSession", "")).strip()
+                # 排除跨月價差單（含 "/"），僅取近月單一合約
+                if contract == "TX" and "/" not in contract_month:
                     close_p = safe_float(row.get("Last") or row.get("SettlementPrice"))
+                    if close_p <= 0:
+                        continue
                     diff = safe_float(row.get("Change"))
                     prev_p = round(close_p - diff, 2)
                     open_p = safe_float(row.get("Open"), close_p)
                     high_p = safe_float(row.get("High"), close_p)
                     low_p = safe_float(row.get("Low"), close_p)
-                    if close_p > 0:
-                        txf_obj = {
-                            **calc_diff_pct(close_p, prev_p),
-                            "open": open_p,
-                            "high": high_p,
-                            "low": low_p,
-                            "session": "日盤收盤",
-                        }
-                        break
+                    parsed_row = {
+                        **calc_diff_pct(close_p, prev_p),
+                        "open": open_p,
+                        "high": high_p,
+                        "low": low_p,
+                    }
+                    if session == "盤後" and tx_night is None:
+                        tx_night = {**parsed_row, "session": "夜盤收盤"}
+                    elif session == "一般" and tx_day is None:
+                        tx_day = {**parsed_row, "session": "日盤收盤"}
+                if tx_night and tx_day:
+                    break
+
+            if tx_night:
+                txf_obj = tx_night
+            elif tx_day:
+                txf_obj = tx_day
         except Exception:
             pass
 

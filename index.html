@@ -228,7 +228,7 @@
 
                 <div onclick="selectStock('TXF', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2 py-1.5 cursor-pointer transition min-w-0">
                     <div class="text-[10px] text-slate-400 flex items-center justify-between">
-                        <span>臺股期貨</span>
+                        <span>台指近全</span>
                         <span id="idxTxfBadge" class="px-1 rounded bg-purple-500/20 text-purple-300 text-[9px]">TAIFEX</span>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mt-0.5">
@@ -775,7 +775,7 @@
     <!-- ================= 核心 JavaScript 引擎 ================= -->
     <script>
         const FALLBACK_NAMES = {
-            'TSE': '加權指數', 'OTC': '櫃買指數', 'TXF': '臺股期貨',
+            'TSE': '加權指數', 'OTC': '櫃買指數', 'TXF': '台指近全',
             '2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電',
             '2382': '廣達', '3231': '緯創', '6669': '緯穎', '2357': '華碩',
             '3017': '奇鋐', '3008': '大立光', '2303': '聯電', '3711': '日月光投控',
@@ -973,7 +973,7 @@
                         diff: obj.diff,
                         pct: obj.pct,
                         volume: 0,
-                        industry: upper === 'TXF' ? `臺股期貨 (${obj.session || '期交所'})` : '台灣大盤指數'
+                        industry: upper === 'TXF' ? `台指近全 (${obj.session || '期交所'})` : '台灣大盤指數'
                     };
                 }
             }
