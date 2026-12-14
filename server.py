@@ -683,29 +683,45 @@ self.addEventListener('activate', (event) => {
         except Exception:
             pass
 
+        # 2. 櫃買指數盤後 OpenAPI（相容多種欄位命名與歷史備援）
         try:
-            data = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=8)
-            if data:
+            data = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=10)
+            if isinstance(data, list) and len(data) > 0:
                 last = data[-1]
-                close_p = safe_float(last.get("Close") or last.get("Index"))
-                diff = safe_float(last.get("Change"))
+                close_p = safe_float(
+                    last.get("Close") or last.get("Index") or last.get("收盤指數") or last.get("指數")
+                )
+                diff = safe_float(last.get("Change") or last.get("漲跌") or last.get("漲跌點數"))
                 prev_p = round(close_p - diff, 2)
                 if close_p > 0:
                     otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
         except Exception:
             pass
 
-        # 3. 期交所「台指近全」（近月 TX 合約，優先取盤後夜盤時段，其次為一般日盤）
+        # 若櫃買開放端點暫無資料，改從櫃買每日市場成交資訊備援讀取
+        if otc_obj["price"] == 0:
+            try:
+                data2 = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_index", timeout=10)
+                if isinstance(data2, list) and len(data2) > 0:
+                    last = data2[-1]
+                    close_p = safe_float(last.get("Close") or last.get("Index") or last.get("收盤指數"))
+                    diff = safe_float(last.get("Change") or last.get("漲跌"))
+                    prev_p = round(close_p - diff, 2)
+                    if close_p > 0:
+                        otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
+            except Exception:
+                pass
+
+        # 3. 期交所「台指近全」（依據合約月份排序鎖定最近月 TX 合約，優先取盤後夜盤）
         try:
-            data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=8)
-            tx_night = None
-            tx_day = None
+            data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=10)
+            tx_candidates = []
             for row in data:
                 contract = str(row.get("Contract", "")).strip()
                 contract_month = str(row.get("ContractMonth(Week)", "")).strip()
                 session = str(row.get("TradingSession", "")).strip()
-                # 排除跨月價差單（含 "/"），僅取近月單一合約
-                if contract == "TX" and "/" not in contract_month:
+                # 排除跨月價差單（含 "/"）與週選，只取標準近月合約（6碼 YYYYMM）
+                if contract == "TX" and "/" not in contract_month and len(contract_month) == 6 and contract_month.isdigit():
                     close_p = safe_float(row.get("Last") or row.get("SettlementPrice"))
                     if close_p <= 0:
                         continue
@@ -714,23 +730,26 @@ self.addEventListener('activate', (event) => {
                     open_p = safe_float(row.get("Open"), close_p)
                     high_p = safe_float(row.get("High"), close_p)
                     low_p = safe_float(row.get("Low"), close_p)
-                    parsed_row = {
-                        **calc_diff_pct(close_p, prev_p),
-                        "open": open_p,
-                        "high": high_p,
-                        "low": low_p,
-                    }
-                    if session == "盤後" and tx_night is None:
-                        tx_night = {**parsed_row, "session": "夜盤收盤"}
-                    elif session == "一般" and tx_day is None:
-                        tx_day = {**parsed_row, "session": "日盤收盤"}
-                if tx_night and tx_day:
-                    break
+                    tx_candidates.append({
+                        "month": contract_month,
+                        "session": session,
+                        "data": {
+                            **calc_diff_pct(close_p, prev_p),
+                            "open": open_p,
+                            "high": high_p,
+                            "low": low_p,
+                            "session": "夜盤收盤" if session == "盤後" else "日盤收盤",
+                        }
+                    })
 
-            if tx_night:
-                txf_obj = tx_night
-            elif tx_day:
-                txf_obj = tx_day
+            if tx_candidates:
+                # 找出最近月月份（例如 "202612" < "202701"）
+                nearest_month = min(item["month"] for item in tx_candidates)
+                nearest_items = [item for item in tx_candidates if item["month"] == nearest_month]
+                # 同一近月合約中，優先採用「盤後（夜盤）」，其次「一般（日盤）」
+                night_item = next((i["data"] for i in nearest_items if i["session"] == "盤後"), None)
+                day_item = next((i["data"] for i in nearest_items if i["session"] == "一般"), None)
+                txf_obj = night_item or day_item or nearest_items[0]["data"]
         except Exception:
             pass
 
