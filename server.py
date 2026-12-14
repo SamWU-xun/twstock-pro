@@ -392,7 +392,27 @@ def get_real_kline(code):
             return cached["data"]
         sec = ALL_SECURITIES.get(code, {"market": "上市"})
 
-    if code in ("TSE", "OTC", "TXF"):
+    if code == "OTC":
+        try:
+            data = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=8)
+            bars = []
+            for row in data[-60:]:
+                raw_d = str(row.get("Date") or row.get("日期") or "").strip()
+                d_label = parse_roc_date(raw_d) if "/" in raw_d else (f"{raw_d[-4:-2]}/{raw_d[-2:]}" if len(raw_d) >= 4 else raw_d)
+                c = safe_float(row.get("Close") or row.get("Index") or row.get("收盤指數"))
+                o = safe_float(row.get("Open") or row.get("開盤指數"), c)
+                h = safe_float(row.get("High") or row.get("最高指數"), c)
+                l = safe_float(row.get("Low") or row.get("最低指數"), c)
+                if c > 0:
+                    bars.append({"date": d_label, "open": o, "high": h, "low": l, "close": c, "volume": 0})
+            if bars:
+                with CACHE_LOCK:
+                    KLINE_CACHE[code] = {"ts": now_ts, "data": bars}
+                return bars
+        except Exception:
+            return []
+
+    if code in ("TSE", "TXF"):
         try:
             data = fetch_json("https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK", timeout=8)
             bars = []
@@ -695,10 +715,27 @@ self.addEventListener('activate', (event) => {
 
         def fetch_otc():
             nonlocal otc_obj
+            # 方法 A：櫃買盤後指數摘要表（穩定回傳當日櫃買指數收盤與漲跌）
             try:
-                data = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=6)
-                if isinstance(data, list) and len(data) > 0:
-                    last = data[-1]
+                data = fetch_json("https://www.tpex.org.tw/web/stock/aftertrading/index_summary/summary_result.php?l=zh-tw", timeout=6)
+                rows = data.get("aaData") or data.get("tables", [{}])[0].get("data", [])
+                for row in rows:
+                    name = str(row[0]).strip()
+                    if "櫃買指數" in name or name == "櫃檯指數":
+                        close_p = safe_float(row[1])
+                        diff = safe_float(row[2])
+                        prev_p = round(close_p - diff, 2)
+                        if close_p > 0:
+                            otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
+                            return
+            except Exception:
+                pass
+
+            # 方法 B：櫃買 OpenAPI 備援
+            try:
+                data2 = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=6)
+                if isinstance(data2, list) and len(data2) > 0:
+                    last = data2[-1]
                     close_p = safe_float(last.get("Close") or last.get("Index") or last.get("收盤指數") or last.get("指數"))
                     diff = safe_float(last.get("Change") or last.get("漲跌") or last.get("漲跌點數"))
                     prev_p = round(close_p - diff, 2)
@@ -706,19 +743,6 @@ self.addEventListener('activate', (event) => {
                         otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
             except Exception:
                 pass
-
-            if otc_obj["price"] == 0:
-                try:
-                    data2 = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_index", timeout=6)
-                    if isinstance(data2, list) and len(data2) > 0:
-                        last = data2[-1]
-                        close_p = safe_float(last.get("Close") or last.get("Index") or last.get("收盤指數"))
-                        diff = safe_float(last.get("Change") or last.get("漲跌"))
-                        prev_p = round(close_p - diff, 2)
-                        if close_p > 0:
-                            otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
-                except Exception:
-                    pass
 
         def fetch_txf():
             nonlocal txf_obj
