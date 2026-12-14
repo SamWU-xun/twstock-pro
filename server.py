@@ -541,13 +541,20 @@ def get_real_valuation(code):
 
 
 class TWStockHandler(SimpleHTTPRequestHandler):
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".json": "application/manifest+json; charset=utf-8",
+        ".js": "application/javascript; charset=utf-8",
+        ".png": "image/png",
+    }
+
     def log_message(self, format, *args):
         if args and "/health" in str(args[0]):
             return
         super().log_message(format, *args)
 
     def end_headers(self):
-        if self.path in ("/", "/index.html", "/index_5.html") or self.path.startswith("/?"):
+        if self.path in ("/", "/index.html", "/index_5.html", "/sw.js", "/manifest.json") or self.path.startswith("/?"):
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Pragma", "no-cache")
             self.send_header("Expires", "0")
@@ -584,12 +591,6 @@ class TWStockHandler(SimpleHTTPRequestHandler):
                 elif os.path.exists(os.path.join(base_dir, "index_3.html")):
                     self.path = "/index_3.html"
                 super().do_GET()
-            elif path == "/manifest.json":
-                self.handle_pwa_manifest()
-            elif path == "/icon.svg":
-                self.handle_pwa_icon()
-            elif path == "/sw.js":
-                self.handle_sw_kill()
             elif path == "/health":
                 self.send_json({
                     "status": "healthy",
@@ -633,68 +634,6 @@ class TWStockHandler(SimpleHTTPRequestHandler):
         except Exception as e:
             print(f"[錯誤] API 請求處理異常 ({self.path}): {e}")
             self.send_json({"status": "error", "message": "伺服器暫時無法處理請求"}, 500)
-
-    def handle_sw_kill(self):
-        js = b"""
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n))))
-      .then(() => self.registration.unregister())
-      .then(() => self.clients.matchAll())
-      .then((clients) => clients.forEach((c) => c.navigate(c.url)))
-  );
-});
-"""
-        self.send_response(200)
-        self.send_header("Content-Type", "application/javascript; charset=utf-8")
-        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
-        self.send_header("Content-Length", str(len(js)))
-        self.end_headers()
-        self.wfile.write(js)
-
-    def handle_pwa_manifest(self):
-        manifest = {
-            "name": "台股智投 Pro | TWStock Open Data Terminal",
-            "short_name": "台股智投Pro",
-            "description": "官方 Open Data 台股盤後分析、量化指標篩選與持股損益試算終端",
-            "start_url": "/",
-            "display": "standalone",
-            "background_color": "#0b0e14",
-            "theme_color": "#131722",
-            "orientation": "portrait-primary",
-            "icons": [
-                {
-                    "src": "/icon.svg",
-                    "sizes": "any",
-                    "type": "image/svg+xml",
-                    "purpose": "any maskable"
-                }
-            ]
-        }
-        body = json.dumps(manifest, ensure_ascii=False).encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "application/manifest+json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
-
-    def handle_pwa_icon(self):
-        svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#ef4444"/>
-      <stop offset="100%" stop-color="#f59e0b"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="260">台</text>
-</svg>""".encode("utf-8")
-        self.send_response(200)
-        self.send_header("Content-Type", "image/svg+xml")
-        self.send_header("Content-Length", str(len(svg)))
-        self.end_headers()
-        self.wfile.write(svg)
 
     def handle_market(self):
         """完全使用 TWSE / TPEx / TAIFEX 官方盤後 OpenAPI（3 執行緒平行抓取，台指期鎖定夜盤）"""
