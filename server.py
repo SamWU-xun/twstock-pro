@@ -563,6 +563,14 @@ class TWStockHandler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Access-Control-Max-Age", "86400")
+        self.end_headers()
+
     def do_GET(self):
         try:
             parsed = urllib.parse.urlparse(self.path)
@@ -571,8 +579,10 @@ class TWStockHandler(SimpleHTTPRequestHandler):
 
             if path == "/" or path == "/index.html":
                 base_dir = os.path.dirname(os.path.abspath(__file__))
-                if not os.path.exists(os.path.join(base_dir, "index.html")) and os.path.exists(os.path.join(base_dir, "index_5.html")):
-                    self.path = "/index_5.html"
+                if os.path.exists(os.path.join(base_dir, "index.html")):
+                    self.path = "/index.html"
+                elif os.path.exists(os.path.join(base_dir, "index_3.html")):
+                    self.path = "/index_3.html"
                 super().do_GET()
             elif path == "/manifest.json":
                 self.handle_pwa_manifest()

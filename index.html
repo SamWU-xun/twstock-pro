@@ -1,32 +1,3 @@
-<!DOCTYPE html>
-<html lang="zh-TW" class="dark">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#090c10">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="台股智投Pro">
-    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-    <meta http-equiv="Pragma" content="no-cache">
-    <meta http-equiv="Expires" content="0">
-    <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/icon.svg">
-    <title>台股智投 Pro | 官方 Open Data 選股與持股決策終端</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://unpkg.com/lucide@latest"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'monospace']
-                    },
                     colors: {
                         bgDark: '#090c10',
                         panelDark: '#111622',
@@ -792,6 +763,19 @@
             '0050','0056','00878','00919','00929'
         ];
 
+        // ==================== 0. 跨平台 App 與網頁 API 網域自動適配 ====================
+        const RENDER_PROD_URL = 'https://twstock-pro.onrender.com';
+        const IS_NATIVE_APP = window.location.protocol === 'capacitor:' ||
+            window.location.protocol === 'ionic:' ||
+            window.location.protocol === 'file:' ||
+            (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+        const API_BASE_URL = IS_NATIVE_APP ? RENDER_PROD_URL : '';
+
+        function apiFetch(path, options = {}) {
+            const url = path.startsWith('http') ? path : `${API_BASE_URL}${path}`;
+            return fetch(url, options);
+        }
+
         // ==================== 1. 狀態初始化 ====================
         let currentStockCode = localStorage.getItem('tw_last_code') || '2330';
         let watchlist = JSON.parse(localStorage.getItem('tw_watchlist') || '[]');
@@ -920,7 +904,7 @@
         // ==================== 4. 官方 Open Data API 對接層 ====================
         async function fetchMarketData() {
             try {
-                const res = await fetch('/api/market', { cache: 'no-store' });
+                const res = await apiFetch('/api/market', { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.status === 'ok') {
@@ -937,7 +921,7 @@
             const stockCodes = unique.filter(c => !['TSE', 'OTC', 'TXF'].includes(c));
             if (stockCodes.length > 0) {
                 try {
-                    const res = await fetch(`/api/quotes?codes=${encodeURIComponent(stockCodes.join(','))}`, { cache: 'no-store' });
+                    const res = await apiFetch(`/api/quotes?codes=${encodeURIComponent(stockCodes.join(','))}`, { cache: 'no-store' });
                     if (res.ok) {
                         const data = await res.json();
                         if (data && data.quotes) {
@@ -983,7 +967,7 @@
             }
 
             try {
-                const res = await fetch(`/api/quote?code=${encodeURIComponent(upper)}`, { cache: 'no-store' });
+                const res = await apiFetch(`/api/quote?code=${encodeURIComponent(upper)}`, { cache: 'no-store' });
                 if (res.ok) {
                     const q = await res.json();
                     if (q && q.status === 'ok' && q.price > 0) {
@@ -1011,7 +995,7 @@
                 return detailCache[upper];
             }
             try {
-                const res = await fetch(`/api/detail?code=${encodeURIComponent(upper)}`, { cache: 'no-store' });
+                const res = await apiFetch(`/api/detail?code=${encodeURIComponent(upper)}`, { cache: 'no-store' });
                 if (res.ok) {
                     const d = await res.json();
                     if (d && d.status === 'ok') {
@@ -1028,7 +1012,7 @@
             const target = Array.from(new Set(codes)).slice(0, 20);
             if (target.length === 0) return {};
             try {
-                const res = await fetch(`/api/top5_scan?codes=${encodeURIComponent(target.join(','))}`, { cache: 'no-store' });
+                const res = await apiFetch(`/api/top5_scan?codes=${encodeURIComponent(target.join(','))}`, { cache: 'no-store' });
                 if (res.ok) {
                     const data = await res.json();
                     if (data && data.status === 'ok' && data.details) {
@@ -1929,7 +1913,7 @@
             searchTimer = setTimeout(async () => {
                 let results = [];
                 try {
-                    const res = await fetch(`/api/search?q=${encodeURIComponent(kw)}`);
+                    const res = await apiFetch(`/api/search?q=${encodeURIComponent(kw)}`);
                     if (res.ok) {
                         const data = await res.json();
                         if (data && data.results) results = data.results;
@@ -2161,7 +2145,7 @@
 
         async function initSupabase() {
             try {
-                const res = await fetch('/api/config');
+                const res = await apiFetch('/api/config');
                 if (res.ok) {
                     const cfg = await res.json();
                     if (cfg.supabaseUrl && cfg.supabaseAnonKey && window.supabase) {
@@ -2323,9 +2307,12 @@
                 showAuthError('目前尚未設定雲端 OAuth，請直接使用上方「App 專屬帳號 ID」建立並登入。');
                 return;
             }
+            const redirectTarget = IS_NATIVE_APP
+                ? 'twstockpro://login-callback'
+                : (window.location.origin + window.location.pathname);
             const { error } = await supabaseClient.auth.signInWithOAuth({
                 provider: 'google',
-                options: { redirectTo: window.location.origin + window.location.pathname }
+                options: { redirectTo: redirectTarget }
             });
             if (error) showAuthError('Google 登入失敗：' + error.message);
         }
