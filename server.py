@@ -748,46 +748,6 @@ self.addEventListener('activate', (event) => {
             nonlocal txf_obj
             try:
                 data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=6)
-                tx_night_list = []
-                tx_day_list = []
-                for row in data:
-                    contract = str(row.get("Contract", "")).strip()
-                    contract_month = str(row.get("ContractMonth(Week)") or row.get("ContractMonth") or "").strip()
-                    session = str(row.get("TradingSession", "")).strip()
-                    if contract == "TX" and "/" not in contract_month:
-                        close_p = safe_float(row.get("Last") or row.get("SettlementPrice"))
-                        if close_p <= 0:
-                            continue
-                        vol = safe_float(row.get("Volume"))
-                        diff = safe_float(row.get("Change"))
-                        prev_p = round(close_p - diff, 2)
-                        open_p = safe_float(row.get("Open"), close_p)
-                        high_p = safe_float(row.get("High"), close_p)
-                        low_p = safe_float(row.get("Low"), close_p)
-                        r_date = str(row.get("Date", "")).strip()
-                        clean_date = r_date.replace("/", "").replace("-", "")
-                        short_date = f"{clean_date[4:6]}/{clean_date[6:8]}" if len(clean_date) == 8 else ""
-                        session_text = "夜盤" if session == "盤後" else "日盤"
-                        item_obj = {
-                            "vol": vol,
-                            "month": contract_month,
-                            "data": {
-                                **calc_diff_pct(close_p, prev_p),
-                                "open": open_p,
-                                "high": high_p,
-                                "low": low_p,
-                                "session": f"{short_date}{session_text}" if short_date else f"{session_text}收盤",
-                            }
-                        }
-                        if session == "盤後":
-                            tx_night_list.append(item_obj)
-                        elif session == "一般":
-                            tx_day_list.append(item_obj)
-
-                def fetch_txf():
-            nonlocal txf_obj
-            try:
-                data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=6)
                 tx_candidates = []
                 for row in data:
                     contract = str(row.get("Contract", "")).strip()
@@ -806,7 +766,6 @@ self.addEventListener('activate', (event) => {
                         r_date = str(row.get("Date", "")).strip()
                         clean_date = r_date.replace("/", "").replace("-", "")
                         short_date = f"{clean_date[4:6]}/{clean_date[6:8]}" if len(clean_date) == 8 else ""
-                        # 同一個交易日裡，「一般(日盤 13:45收盤)」比「盤後(夜盤 05:00收盤)」更新
                         session_priority = 2 if session == "一般" else 1
                         session_text = "日盤" if session == "一般" else "夜盤"
                         tx_candidates.append({
@@ -822,7 +781,6 @@ self.addEventListener('activate', (event) => {
                             }
                         })
                 if tx_candidates:
-                    # 依「最新日期 -> 最新時段(日盤優先) -> 最大成交量(近月主力)」排序
                     tx_candidates.sort(key=lambda x: (x["date"], x["prio"], x["vol"]), reverse=True)
                     txf_obj = tx_candidates[0]["data"]
             except Exception:
