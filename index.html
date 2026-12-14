@@ -12,7 +12,7 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <link rel="manifest" href="/manifest.json">
-    <link rel="apple-touch-icon" href="/icon.svg">
+    <link rel="apple-touch-icon" href="/icon-512.png">
     <title>台股智投 Pro | 官方 Open Data 選股與持股決策終端</title>
     <!-- SEO 與社群分享預覽 (Open Graph / LINE / FB / Twitter) -->
     <meta name="description" content="整合證交所與櫃買中心官方 Open Data，提供台股即時籌碼分析、技術指標篩選與持股決策終端工具。">
@@ -21,12 +21,12 @@
     <meta property="og:title" content="台股智投 Pro | 官方 Open Data 選股與持股決策終端">
     <meta property="og:description" content="整合證交所與櫃買中心官方 Open Data，提供台股即時籌碼分析、技術指標篩選與持股決策終端工具。">
     <meta property="og:url" content="https://twstock-pro.onrender.com/">
-    <meta property="og:image" content="https://twstock-pro.onrender.com/icon.svg">
+    <meta property="og:image" content="https://twstock-pro.onrender.com/icon-512.png">
     <meta property="og:locale" content="zh_TW">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="台股智投 Pro | 官方 Open Data 選股與持股決策終端">
     <meta name="twitter:description" content="整合證交所與櫃買中心官方 Open Data，提供台股即時籌碼分析、技術指標篩選與持股決策終端工具。">
-    <meta name="twitter:image" content="https://twstock-pro.onrender.com/icon.svg">
+    <meta name="twitter:image" content="https://twstock-pro.onrender.com/icon-512.png">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
@@ -2571,5 +2571,15 @@
             saveLastUiSnapshot();
         });
     </script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then(() => console.log('[PWA] Service Worker 註冊成功'))
+                    .catch((err) => console.warn('[PWA] Service Worker 註冊失敗:', err));
+            });
+        }
+    </script>
+</body>
 </body>
 </html>
