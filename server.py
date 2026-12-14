@@ -748,12 +748,12 @@ self.addEventListener('activate', (event) => {
             nonlocal txf_obj
             try:
                 data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=6)
-                tx_candidates = []
+                tx_night_candidates = []
                 for row in data:
                     contract = str(row.get("Contract", "")).strip()
                     contract_month = str(row.get("ContractMonth(Week)") or row.get("ContractMonth") or "").strip()
                     session = str(row.get("TradingSession", "")).strip()
-                    if contract == "TX" and "/" not in contract_month:
+                    if contract == "TX" and "/" not in contract_month and session == "盤後":
                         close_p = safe_float(row.get("Last") or row.get("SettlementPrice"))
                         if close_p <= 0:
                             continue
@@ -766,23 +766,20 @@ self.addEventListener('activate', (event) => {
                         r_date = str(row.get("Date", "")).strip()
                         clean_date = r_date.replace("/", "").replace("-", "")
                         short_date = f"{clean_date[4:6]}/{clean_date[6:8]}" if len(clean_date) == 8 else ""
-                        session_priority = 2 if session == "一般" else 1
-                        session_text = "日盤" if session == "一般" else "夜盤"
-                        tx_candidates.append({
+                        tx_night_candidates.append({
                             "date": clean_date,
-                            "prio": session_priority,
                             "vol": vol,
                             "data": {
                                 **calc_diff_pct(close_p, prev_p),
                                 "open": open_p,
                                 "high": high_p,
                                 "low": low_p,
-                                "session": f"{short_date}{session_text}" if short_date else f"{session_text}收盤",
+                                "session": f"{short_date}夜盤" if short_date else "夜盤收盤",
                             }
                         })
-                if tx_candidates:
-                    tx_candidates.sort(key=lambda x: (x["date"], x["prio"], x["vol"]), reverse=True)
-                    txf_obj = tx_candidates[0]["data"]
+                if tx_night_candidates:
+                    tx_night_candidates.sort(key=lambda x: (x["date"], x["vol"]), reverse=True)
+                    txf_obj = tx_night_candidates[0]["data"]
             except Exception:
                 pass
             except Exception:
