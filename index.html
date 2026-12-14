@@ -2155,19 +2155,7 @@
         }
 
         async function initSupabase() {
-            const savedSessionRaw = localStorage.getItem('tw_active_app_user');
-            if (savedSessionRaw) {
-                try {
-                    const parsed = JSON.parse(savedSessionRaw);
-                    if (parsed && parsed.accountId) {
-                        currentUser = parsed;
-                        updateAccountUI();
-                        await loadCloudDataFromSupabase();
-                        return;
-                    }
-                } catch (e) {}
-            }
-
+            // 1. 無論本機是否有快取帳號，都必須先向後端取得設定並建立 supabaseClient 連線
             try {
                 const res = await fetch('/api/config');
                 if (res.ok) {
@@ -2195,18 +2183,41 @@
                                 openAccountModal();
                             }
                         });
-                        const { data } = await supabaseClient.auth.getUser();
-                        if (data && data.user) {
-                            currentUser = data.user;
-                            currentUser.accountId = extractAccountIdFromUser(currentUser);
-                            updateAccountUI();
-                            await loadCloudDataFromSupabase();
-                            return;
-                        }
                     }
                 }
-            } catch (e) {}
+            } catch (e) {
+                console.warn('Supabase 連線設定讀取失敗:', e);
+            }
 
+            // 2. 檢查本機是否有保留的登入工作階段，若有則直接載入雲端資料（此時 supabaseClient 已連線完成）
+            const savedSessionRaw = localStorage.getItem('tw_active_app_user');
+            if (savedSessionRaw) {
+                try {
+                    const parsed = JSON.parse(savedSessionRaw);
+                    if (parsed && parsed.accountId) {
+                        currentUser = parsed;
+                        updateAccountUI();
+                        await loadCloudDataFromSupabase();
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            // 3. 若無本機快取，檢查 Supabase Auth 是否有有效登入
+            if (supabaseClient) {
+                try {
+                    const { data } = await supabaseClient.auth.getUser();
+                    if (data && data.user) {
+                        currentUser = data.user;
+                        currentUser.accountId = extractAccountIdFromUser(currentUser);
+                        updateAccountUI();
+                        await loadCloudDataFromSupabase();
+                        return;
+                    }
+                } catch (e) {}
+            }
+
+            // 4. 若完全未登入，更新未登入狀態並彈出登入視窗（保留你原本最後兩行的邏輯）
             updateAccountUI();
             openAccountModal();
         }
