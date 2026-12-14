@@ -338,7 +338,7 @@ def background_cache_refresher():
 
 
 def ensure_daily_quotes_fresh():
-    """若盤後收盤總表快取過期或尚未載入，背景非阻塞触发同步"""
+    """若盤後收盤總表快取過期或尚未載入，背景非阻塞觸發同步"""
     now_ts = time.time()
     with CACHE_LOCK:
         sample = next(iter(DAILY_QUOTE_CACHE.values()), None)
@@ -379,7 +379,7 @@ def get_official_daily_quotes(codes):
 
 
 def get_real_kline(code):
-    """抓取證交所與櫃買中心官方歷史日 K 線（60 分鐘全域共享快取）"""
+    """抓取證交所與櫃買中心官方歷史日 K 線（60 分鐘全域共享快取，多執行緒平行抓取）"""
     now_ts = time.time()
     with CACHE_LOCK:
         cached = KLINE_CACHE.get(code)
@@ -390,7 +390,29 @@ def get_real_kline(code):
     if code in ("TSE", "OTC", "TXF"):
         try:
             data = fetch_json("https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK", timeout=8)
-            def fetch_month_bars(ym):
+            bars = []
+            for row in data[-60:]:
+                d_label = parse_roc_date(str(row.get("日期", "")))
+                c = safe_float(row.get("發行量加權股價指數"))
+                if c > 0:
+                    bars.append({"date": d_label, "open": c, "high": c, "low": c, "close": c, "volume": 0})
+            if bars:
+                with CACHE_LOCK:
+                    KLINE_CACHE[code] = {"ts": now_ts, "data": bars}
+                return bars
+        except Exception:
+            return []
+
+    market = sec.get("market", "上市")
+    today = datetime.now()
+    months = []
+    for delta_m in [4, 3, 2, 1, 0]:
+        dt = today.replace(day=15) - timedelta(days=delta_m * 30)
+        ym = dt.strftime("%Y%m01")
+        if ym not in months:
+            months.append(ym)
+
+    def fetch_month_bars(ym):
         month_bars = []
         if "市" in market:
             url = f"https://www.twse.com.tw/exchangeReport/STOCK_DAY?response=json&date={ym}&stockNo={code}"
@@ -434,26 +456,6 @@ def get_real_kline(code):
     with ThreadPoolExecutor(max_workers=5) as ex:
         for res_bars in ex.map(fetch_month_bars, months):
             bars.extend(res_bars)
-    else:
-        for ym in months:
-            y_roc = int(ym[:4]) - 1911
-            m_str = ym[4:6]
-            url = f"https://www.tpex.org.tw/web/stock/aftertrading/daily_trading_info/st43_result.php?l=zh-tw&d={y_roc}/{m_str}&stkno={code}"
-            try:
-                data = fetch_json(url, timeout=6)
-                for row in data.get("aaData", []):
-                    try:
-                        d_label = parse_roc_date(row[0])
-                        vol_lots = int(float(row[1].replace(",", "")))
-                        o = float(row[3].replace(",", ""))
-                        h = float(row[4].replace(",", ""))
-                        l = float(row[5].replace(",", ""))
-                        c = float(row[6].replace(",", ""))
-                        bars.append({"date": d_label, "open": o, "high": h, "low": l, "close": c, "volume": vol_lots})
-                    except Exception:
-                        continue
-            except Exception:
-                pass
 
     seen_dates = set()
     unique_bars = []
@@ -508,7 +510,6 @@ def get_real_valuation(code):
 
 class TWStockHandler(SimpleHTTPRequestHandler):
     def log_message(self, format, *args):
-        # 保留精簡存取紀錄，過濾頻繁健康檢查雜訊
         if args and "/health" in str(args[0]):
             return
         super().log_message(format, *args)
@@ -536,7 +537,6 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             path = parsed.path
             qs = urllib.parse.parse_qs(parsed.query)
 
-            # 自動對應 index.html 或 index_5.html，確保根目錄直接開啟主畫面
             if path == "/" or path == "/index.html":
                 base_dir = os.path.dirname(os.path.abspath(__file__))
                 if not os.path.exists(os.path.join(base_dir, "index.html")) and os.path.exists(os.path.join(base_dir, "index_5.html")):
@@ -655,7 +655,7 @@ self.addEventListener('activate', (event) => {
         self.wfile.write(svg)
 
     def handle_market(self):
-        """完全使用 TWSE / TPEx / TAIFEX 官方盤後 OpenAPI"""
+        """完全使用 TWSE / TPEx / TAIFEX 官方盤後 OpenAPI（3 執行緒平行抓取）"""
         now_ts = time.time()
         with CACHE_LOCK:
             if MARKET_CACHE["data"] and (now_ts - MARKET_CACHE["ts"] < MARKET_TTL):
@@ -701,6 +701,7 @@ self.addEventListener('activate', (event) => {
                         otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
             except Exception:
                 pass
+
             if otc_obj["price"] == 0:
                 try:
                     data2 = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_index", timeout=6)
@@ -718,7 +719,8 @@ self.addEventListener('activate', (event) => {
             nonlocal txf_obj
             try:
                 data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=6)
-                tx_night_list, tx_day_list = [], []
+                tx_night_list = []
+                tx_day_list = []
                 for row in data:
                     contract = str(row.get("Contract", "")).strip()
                     contract_month = str(row.get("ContractMonth(Week)") or row.get("ContractMonth") or "").strip()
@@ -742,7 +744,9 @@ self.addEventListener('activate', (event) => {
                             "month": contract_month,
                             "data": {
                                 **calc_diff_pct(close_p, prev_p),
-                                "open": open_p, "high": high_p, "low": low_p,
+                                "open": open_p,
+                                "high": high_p,
+                                "low": low_p,
                                 "session": f"{short_date}{session_text}" if short_date else f"{session_text}收盤",
                             }
                         }
@@ -750,6 +754,7 @@ self.addEventListener('activate', (event) => {
                             tx_night_list.append(item_obj)
                         elif session == "一般":
                             tx_day_list.append(item_obj)
+
                 if tx_night_list:
                     tx_night_list.sort(key=lambda x: x["vol"], reverse=True)
                     txf_obj = tx_night_list[0]["data"]
@@ -763,88 +768,6 @@ self.addEventListener('activate', (event) => {
             ex.submit(fetch_tse)
             ex.submit(fetch_otc)
             ex.submit(fetch_txf)
-
-        # 2. 櫃買指數盤後 OpenAPI（相容多種欄位命名與歷史備援）
-        try:
-            data = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=10)
-            if isinstance(data, list) and len(data) > 0:
-                last = data[-1]
-                close_p = safe_float(
-                    last.get("Close") or last.get("Index") or last.get("收盤指數") or last.get("指數")
-                )
-                diff = safe_float(last.get("Change") or last.get("漲跌") or last.get("漲跌點數"))
-                prev_p = round(close_p - diff, 2)
-                if close_p > 0:
-                    otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
-        except Exception:
-            pass
-
-        # 若櫃買開放端點暫無資料，改從櫃買每日市場成交資訊備援讀取
-        if otc_obj["price"] == 0:
-            try:
-                data2 = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_daily_close_index", timeout=10)
-                if isinstance(data2, list) and len(data2) > 0:
-                    last = data2[-1]
-                    close_p = safe_float(last.get("Close") or last.get("Index") or last.get("收盤指數"))
-                    diff = safe_float(last.get("Change") or last.get("漲跌"))
-                    prev_p = round(close_p - diff, 2)
-                    if close_p > 0:
-                        otc_obj = {**calc_diff_pct(close_p, prev_p), "open": close_p, "high": close_p, "low": close_p}
-            except Exception:
-                pass
-
-        # 3. 期交所「台指近全」（以最大成交量鎖定主力近月 TX 合約，優先取盤後夜盤收盤價）
-        try:
-            data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=10)
-            tx_night_list = []
-            tx_day_list = []
-            for row in data:
-                contract = str(row.get("Contract", "")).strip()
-                contract_month = str(
-                    row.get("ContractMonth(Week)") or row.get("ContractMonth") or ""
-                ).strip()
-                session = str(row.get("TradingSession", "")).strip()
-                # 排除跨月價差單（含 "/"）
-                if contract == "TX" and "/" not in contract_month:
-                    close_p = safe_float(row.get("Last") or row.get("SettlementPrice"))
-                    if close_p <= 0:
-                        continue
-                    vol = safe_float(row.get("Volume"))
-                    diff = safe_float(row.get("Change"))
-                    prev_p = round(close_p - diff, 2)
-                    open_p = safe_float(row.get("Open"), close_p)
-                    high_p = safe_float(row.get("High"), close_p)
-                    low_p = safe_float(row.get("Low"), close_p)
-                    raw_date = str(row.get("Date", "")).strip()
-                    # 相容 YYYYMMDD 或 YYYY/MM/DD 格式
-                    clean_date = raw_date.replace("/", "").replace("-", "")
-                    short_date = f"{clean_date[4:6]}/{clean_date[6:8]}" if len(clean_date) == 8 else ""
-                    session_text = "夜盤" if session == "盤後" else "日盤"
-                    item_obj = {
-                        "vol": vol,
-                        "month": contract_month,
-                        "data": {
-                            **calc_diff_pct(close_p, prev_p),
-                            "open": open_p,
-                            "high": high_p,
-                            "low": low_p,
-                            "session": f"{short_date}{session_text}" if short_date else f"{session_text}收盤",
-                        }
-                    }
-                    if session == "盤後":
-                        tx_night_list.append(item_obj)
-                    elif session == "一般":
-                        tx_day_list.append(item_obj)
-
-            # 依成交量由大到小排序，第一筆即為成交量最大之近月主力合約（絕不會抓到冷門遠月）
-            if tx_night_list:
-                tx_night_list.sort(key=lambda x: x["vol"], reverse=True)
-                txf_obj = tx_night_list[0]["data"]
-            elif tx_day_list:
-                tx_day_list.sort(key=lambda x: x["vol"], reverse=True)
-                txf_obj = tx_day_list[0]["data"]
-        except Exception:
-            pass
 
         if txf_obj["price"] == 0 and tse_obj["price"] > 0:
             txf_obj = {**tse_obj, "session": "現貨參考"}
