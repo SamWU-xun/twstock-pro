@@ -28,8 +28,14 @@ KLINE_CACHE = {}         # code -> { ts, data }
 VALUATION_CACHE = {}     # code -> { ts, data }
 TOP5_CACHE = {"ts": 0, "key": "", "data": None}
 
-DAILY_TTL = 1800         # 盤後收盤總表 30 分鐘共享快取（保護官方伺服器）
-MARKET_TTL = 1800        # 大盤與期指盤後 30 分鐘共享快取
+
+def get_dynamic_post_market_ttl():
+    tw_hour = (datetime.utcnow() + timedelta(hours=8)).hour
+    return 180 if 13 <= tw_hour <= 16 else 1800
+
+
+DAILY_TTL = 1800         # 盤後收盤總表預設 30 分鐘共享快取（盤後時段自動縮短為 3 分鐘）
+MARKET_TTL = 1800        # 大盤與期指盤後預設 30 分鐘共享快取（盤後時段自動縮短為 3 分鐘）
 KLINE_TTL = 3600         # 歷史日 K 線 60 分鐘快取
 TOP5_TTL = 900           # 策略雷達掃描結果 15 分鐘快取
 
@@ -338,16 +344,17 @@ def background_cache_refresher():
     """背景定時同步執行緒：確保快取在過期前自動在背景更新，使用者查詢零等待"""
     load_all_tw_securities()
     while True:
-        time.sleep(DAILY_TTL - 60)
+        time.sleep(max(120, get_dynamic_post_market_ttl() - 30))
         load_all_tw_securities()
 
 
 def ensure_daily_quotes_fresh():
     """若盤後收盤總表快取過期或尚未載入，背景非阻塞觸發同步"""
     now_ts = time.time()
+    effective_ttl = get_dynamic_post_market_ttl()
     with CACHE_LOCK:
         sample = next(iter(DAILY_QUOTE_CACHE.values()), None)
-        if sample and (now_ts - sample.get("_ts", 0) < DAILY_TTL):
+        if sample and (now_ts - sample.get("_ts", 0) < effective_ttl):
             return
     if not IS_LOADING_SECURITIES:
         if len(DAILY_QUOTE_CACHE) == 0:
@@ -663,7 +670,7 @@ self.addEventListener('activate', (event) => {
         self.wfile.write(body)
 
     def handle_pwa_icon(self):
-        svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>
     <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#ef4444"/>
@@ -672,7 +679,7 @@ self.addEventListener('activate', (event) => {
   </defs>
   <rect width="512" height="512" rx="112" fill="url(#g)"/>
   <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-weight="bold" font-size="260">台</text>
-</svg>'''.encode("utf-8")
+</svg>""".encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "image/svg+xml")
         self.send_header("Content-Length", str(len(svg)))
@@ -680,10 +687,9 @@ self.addEventListener('activate', (event) => {
         self.wfile.write(svg)
 
     def handle_market(self):
-        """完全使用 TWSE / TPEx / TAIFEX 官方盤後 OpenAPI（3 執行緒平行抓取）"""
+        """完全使用 TWSE / TPEx / TAIFEX 官方盤後 OpenAPI（3 執行緒平行抓取，台指期鎖定夜盤）"""
         now_ts = time.time()
-        tw_hour = (datetime.utcnow() + timedelta(hours=8)).hour
-        effective_ttl = 180 if 13 <= tw_hour <= 16 else MARKET_TTL
+        effective_ttl = get_dynamic_post_market_ttl()
         with CACHE_LOCK:
             if MARKET_CACHE["data"] and (now_ts - MARKET_CACHE["ts"] < effective_ttl):
                 self.send_json(MARKET_CACHE["data"])
@@ -717,7 +723,6 @@ self.addEventListener('activate', (event) => {
 
         def fetch_otc():
             nonlocal otc_obj
-            # 方法 A：櫃買盤後指數摘要表（穩定回傳當日櫃買指數收盤與漲跌）
             try:
                 data = fetch_json("https://www.tpex.org.tw/web/stock/aftertrading/index_summary/summary_result.php?l=zh-tw", timeout=6)
                 rows = data.get("aaData") or data.get("tables", [{}])[0].get("data", [])
@@ -733,7 +738,6 @@ self.addEventListener('activate', (event) => {
             except Exception:
                 pass
 
-            # 方法 B：櫃買 OpenAPI 備援
             try:
                 data2 = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=6)
                 if isinstance(data2, list) and len(data2) > 0:

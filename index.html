@@ -228,7 +228,7 @@
 
                 <div onclick="selectStock('TXF', true)" class="bg-cardDark/90 hover:bg-slate-800 border border-borderDark hover:border-amber-400/50 rounded-xl px-2 py-1.5 cursor-pointer transition min-w-0">
                     <div class="text-[10px] text-slate-400 flex items-center justify-between gap-1">
-                        <span class="truncate">台指近全</span>
+                        <span class="truncate">台指夜盤</span>
                         <span id="idxTxfBadge" class="px-1 rounded bg-purple-500/20 text-purple-300 text-[8.5px] sm:text-[9px] shrink-0">TAIFEX</span>
                     </div>
                     <div class="flex flex-col sm:flex-row sm:items-baseline sm:justify-between mt-0.5">
@@ -775,7 +775,7 @@
     <!-- ================= 核心 JavaScript 引擎 ================= -->
     <script>
         const FALLBACK_NAMES = {
-            'TSE': '加權指數', 'OTC': '櫃買指數', 'TXF': '台指近全',
+            'TSE': '加權指數', 'OTC': '櫃買指數', 'TXF': '台指夜盤',
             '2330': '台積電', '2317': '鴻海', '2454': '聯發科', '2308': '台達電',
             '2382': '廣達', '3231': '緯創', '6669': '緯穎', '2357': '華碩',
             '3017': '奇鋐', '3008': '大立光', '2303': '聯電', '3711': '日月光投控',
@@ -973,7 +973,7 @@
                         diff: obj.diff,
                         pct: obj.pct,
                         volume: 0,
-                        industry: upper === 'TXF' ? `台指近全 (${obj.session || '期交所'})` : '台灣大盤指數'
+                        industry: upper === 'TXF' ? `台指夜盤 (${obj.session || '期交所'})` : '台灣大盤指數'
                     };
                 }
             }
@@ -1478,7 +1478,7 @@
             renderKlineCanvas(kline, sig);
             renderDividendTab(q, val, fund);
             renderWatchlist();
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         // ==================== 11. 近 5 日收盤波段軌跡與當日量價結構 ====================
@@ -1489,7 +1489,7 @@
             const cur = q.price || base;
 
             const ctx = document.getElementById('intradayChart');
-            if (ctx) {
+            if (ctx && window.Chart) {
                 if (intradayChartInstance) intradayChartInstance.destroy();
                 const lineColor = cur >= base ? '#f43f5e' : '#10b981';
                 intradayChartInstance = new Chart(ctx, {
@@ -1810,7 +1810,7 @@
             pctEl.className = `num-font text-xs font-bold ml-1 ${totalCls}`;
 
             container.innerHTML = cards.join('');
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
         }
 
         function setHoldUnitMode(mode) {
@@ -2056,6 +2056,9 @@
                         : 'mnav-btn flex flex-col items-center justify-center py-1 rounded-xl text-slate-400';
                 }
             });
+            if (viewId === 'viewStockTerminal' && currentTermTab === 'kline') {
+                requestAnimationFrame(() => drawKlineWithCrosshair(-1));
+            }
         }
 
         function openScoreRuleModal() { document.getElementById('scoreRuleModal').classList.remove('hidden'); }
@@ -2157,7 +2160,6 @@
         }
 
         async function initSupabase() {
-            // 1. 無論本機是否有快取帳號，都必須先向後端取得設定並建立 supabaseClient 連線
             try {
                 const res = await fetch('/api/config');
                 if (res.ok) {
@@ -2191,7 +2193,6 @@
                 console.warn('Supabase 連線設定讀取失敗:', e);
             }
 
-            // 2. 檢查本機是否有保留的登入工作階段，若有則直接載入雲端資料（此時 supabaseClient 已連線完成）
             const savedSessionRaw = localStorage.getItem('tw_active_app_user');
             if (savedSessionRaw) {
                 try {
@@ -2205,7 +2206,6 @@
                 } catch (e) {}
             }
 
-            // 3. 若無本機快取，檢查 Supabase Auth 是否有有效登入
             if (supabaseClient) {
                 try {
                     const { data } = await supabaseClient.auth.getUser();
@@ -2219,7 +2219,6 @@
                 } catch (e) {}
             }
 
-            // 4. 若完全未登入，更新未登入狀態並彈出登入視窗（保留你原本最後兩行的邏輯）
             updateAccountUI();
             openAccountModal();
         }
@@ -2369,28 +2368,40 @@
             if (showAlert) alert(`帳號 [${extractAccountIdFromUser(currentUser)}] 的所有資料已儲存完成！`);
         }
 
-        // ==================== 19. 啟動初始化與防誤觸 ====================
+        // ==================== 19. 啟動初始化、旋轉重整與背景自動同步 ====================
         function hideSplashOverlay() {
             const splash = document.getElementById('appSplashOverlay');
             if (splash) splash.classList.add('splash-hidden');
         }
 
-        async function manualRefreshAll() {
-            Object.keys(quoteCache).forEach(k => delete quoteCache[k]);
-            Object.keys(detailCache).forEach(k => delete detailCache[k]);
-            await updateMarketIndices();
-            await renderRadarList();
-            await selectStock(currentStockCode, false);
-            await renderWatchlist();
-            await renderPortfolio();
-            await checkPriceAlertsTrigger();
-        }
+        let isRefreshingNow = false;
+        let lastAutoSyncTime = Date.now();
 
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                manualRefreshAll();
+        async function manualRefreshAll() {
+            if (isRefreshingNow) return;
+            isRefreshingNow = true;
+            const syncBtn = document.getElementById('topSyncBtn');
+            const icon = syncBtn ? syncBtn.querySelector('svg, i') : null;
+            if (icon) icon.classList.add('animate-spin', 'text-amber-400');
+
+            try {
+                Object.keys(quoteCache).forEach(k => delete quoteCache[k]);
+                Object.keys(detailCache).forEach(k => delete detailCache[k]);
+                await Promise.all([
+                    updateMarketIndices(),
+                    renderRadarList(),
+                    selectStock(currentStockCode, false),
+                    renderWatchlist(),
+                    renderPortfolio()
+                ]);
+                await checkPriceAlertsTrigger();
+                saveLastUiSnapshot();
+                lastAutoSyncTime = Date.now();
+            } finally {
+                isRefreshingNow = false;
+                if (icon) icon.classList.remove('animate-spin', 'text-amber-400');
             }
-        });
+        }
 
         let lastTouchEnd = 0;
         document.addEventListener('touchend', function (event) {
@@ -2405,45 +2416,43 @@
             event.preventDefault();
         }, { passive: false });
 
-        let lastAutoSyncTime = Date.now();
-
         async function autoSyncIfNeeded(force = false) {
             const now = Date.now();
-            // 距離上次更新超過 10 分鐘才觸發，避免頻繁請求
-            if (!force && (now - lastAutoSyncTime < 10 * 60 * 1000)) return;
+            if (!force && (now - lastAutoSyncTime < 5 * 60 * 1000)) return;
             lastAutoSyncTime = now;
             try {
-                await updateMarketIndices();
-                await renderRadarList();
-                if (typeof currentStockCode !== 'undefined' && currentStockCode) {
-                    await selectStock(currentStockCode, false);
-                }
-                await renderWatchlist();
-                await renderPortfolio();
+                await Promise.all([
+                    updateMarketIndices(),
+                    renderRadarList(),
+                    currentStockCode ? selectStock(currentStockCode, false) : Promise.resolve(),
+                    renderWatchlist(),
+                    renderPortfolio()
+                ]);
                 await checkPriceAlertsTrigger();
+                saveLastUiSnapshot();
             } catch (e) {
                 console.warn('背景自動同步略過:', e);
             }
         }
 
-        // 1. 切回網頁或打開手機螢幕時，自動檢查並背景同步最新資料
         document.addEventListener('visibilitychange', () => {
             if (document.visibilityState === 'visible') {
                 autoSyncIfNeeded(false);
             }
         });
 
-        // 2. 若網頁持續開啟，每 15 分鐘自動背景同步一次
         setInterval(() => {
             if (document.visibilityState === 'visible') {
                 autoSyncIfNeeded(true);
             }
-        }, 15 * 60 * 1000);
+        }, 10 * 60 * 1000);
 
-        // 1. 完整保存大盤、報價、雷達指標與個股 K 線詳情至本機
+        window.addEventListener('resize', () => {
+            if (currentTermTab === 'kline') drawKlineWithCrosshair(-1);
+        });
+
         function saveLastUiSnapshot() {
             try {
-                // 只保留最近查過的 10 檔個股 detail 避免超過 localStorage 容量上限
                 const slimDetails = {};
                 Object.keys(detailCache).slice(-10).forEach(k => {
                     slimDetails[k] = detailCache[k];
@@ -2473,7 +2482,6 @@
             }
         }
 
-        // 新增：直接用快取資料把大盤三指數畫出來（不等網路）
         function renderMarketFromCache() {
             if (!marketSnapshot) return;
             document.getElementById('marketDateBadge').textContent = marketSnapshot.tradeDate || '--/--';
@@ -2495,10 +2503,13 @@
                 dEl.textContent = `${arrow}${sign}${fmtPrice(obj.diff)}(${sign}${Number(obj.pct).toFixed(2)}%)`;
                 dEl.className = `num-font text-[9.5px] sm:text-xs tracking-tighter whitespace-nowrap ${cls}`;
             });
+            if (marketSnapshot.txf && marketSnapshot.txf.session) {
+                document.getElementById('idxTxfBadge').textContent = marketSnapshot.txf.session;
+            }
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
-            lucide.createIcons();
+            if (window.lucide) lucide.createIcons();
             document.getElementById('brokerDiscountInput').value = brokerDiscount;
             updateAlertBadge();
 
@@ -2508,7 +2519,6 @@
                 renderMarketFromCache();
                 renderWatchlist();
                 renderPortfolio();
-                // 若快取裡有當前股票詳情，直接先畫出個股畫面與 K 線
                 if (quoteCache[currentStockCode] && detailCache[currentStockCode]) {
                     selectStock(currentStockCode, false);
                 }
