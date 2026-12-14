@@ -874,7 +874,7 @@
                         const t = new Date().toLocaleTimeString('zh-TW', { hour12: false });
                         if (statusEl) statusEl.textContent = `● 雲端與帳號資料已自動儲存 (${t})`;
                     } else if (statusEl) {
-                        statusEl.textContent = '● 本機帳號已自動儲存（雲端待連線）';
+                        statusEl.textContent = '● 儲存失敗：' + (error.message || JSON.stringify(error));
                     }
                 } catch (e) {
                     if (statusEl) statusEl.textContent = '● 本機帳號已自動儲存（離線模式）';
