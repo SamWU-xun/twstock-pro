@@ -26,6 +26,19 @@ PLAN_CONFIG = {
     "pro_yearly": {"label": "進階工具年訂版", "days": 365, "amount": 2990},
 }
 
+# 若尚未確認期交所交易資訊商用授權，建議於正式商用環境將 ENABLE_TAIFEX_DATA 設為 "0"
+ENABLE_TAIFEX_DATA = os.environ.get("ENABLE_TAIFEX_DATA", "1") == "1"
+
+DATA_ATTRIBUTION = {
+    "sources": [
+        "臺灣證券交易所（TWSE）公開資料／OpenAPI",
+        "證券櫃檯買賣中心（TPEx）公開資料／OpenAPI",
+        "臺灣期貨交易所（TAIFEX）公開資料／OpenAPI（商用前需另行確認授權）",
+    ],
+    "integrityNotice": "資料維持原始公開數值不任意增刪修改，僅供研究與軟體工具整理參考。",
+    "disclaimer": "本服務僅提供公開資料彙整與客觀指標計算工具，不構成任何證券、期貨買賣建議或投資顧問服務；涉及商業收費與各資料集授權界線前，請向各資料機構或法律顧問確認。",
+}
+
 # 預設啟用標準 SSL 憑證驗證；若本機測試環境遇到憑證問題，可於環境變數設定 ALLOW_INSECURE_SSL=1
 ALLOW_INSECURE_SSL = os.environ.get("ALLOW_INSECURE_SSL", "0") == "1"
 ssl_ctx = ssl.create_default_context()
@@ -42,18 +55,12 @@ FUNDAMENTAL_CACHE = {}   # code -> { industry, chairman, business, annualDiv, co
 DAILY_QUOTE_CACHE = {}   # code -> { price, prevClose, open, high, low, volume, tradeDate, market }
 MARKET_CACHE = {"ts": 0, "data": None}
 HISTORY_SNAPSHOTS = {}   # code -> list of { date, open, high, low, close, volume }
-VALUATION_CACHE = {}     # code -> { ts, data }
 TOP5_CACHE = {"ts": 0, "key": "", "data": None}
 
 
 def get_dynamic_post_market_ttl():
     tw_hour = (datetime.now(timezone.utc) + timedelta(hours=8)).hour
     return 180 if 13 <= tw_hour <= 16 else 1800
-
-
-DAILY_TTL = 1800
-MARKET_TTL = 1800
-TOP5_TTL = 900
 
 
 def utc_now():
@@ -105,8 +112,8 @@ def init_auth_db():
         conn.commit()
 
 
-def hash_password(password: str) -> str:
-    salt = os.urandom(16).hex()
+def hash_password(password: str, salt: str | None = None) -> str:
+    salt = salt or os.urandom(16).hex()
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000).hex()
     return f"{salt}${digest}"
 
@@ -177,7 +184,7 @@ def fetch_json(url, timeout=10):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "TWStockPro-OpenDataClient/1.1",
+            "User-Agent": "TWStockPro-OpenDataClient/1.2",
             "Accept": "application/json, text/plain, */*",
         },
     )
@@ -287,7 +294,6 @@ def record_daily_snapshot(code, trade_date_label, open_p, high_p, low_p, close_p
 
 
 def load_all_tw_securities():
-    """以官方 OpenAPI 為主平行載入全台上市櫃盤後行情、名錄、公司簡介與股利資料"""
     global IS_LOADING_SECURITIES
     with LOAD_LOCK:
         if IS_LOADING_SECURITIES:
@@ -295,7 +301,7 @@ def load_all_tw_securities():
         IS_LOADING_SECURITIES = True
 
     try:
-        print("[同步] 正在以官方 OpenAPI 同步上市櫃收盤行情、公司基本資料與股利資料...")
+        print("[同步] 正在以官方 OpenAPI 同步上市櫃公開資料...")
         default_date_label = datetime.now().strftime("%m/%d")
 
         def load_tse_daily_and_list():
@@ -314,6 +320,7 @@ def load_all_tw_securities():
                         "name": name,
                         "market": "上市",
                         "category": "ETF" if is_etf else "STOCK",
+                        "source": "臺灣證券交易所 OpenAPI",
                     }
                     close_p = safe_float(item.get("ClosingPrice"))
                     change_p = safe_float(item.get("Change"))
@@ -335,6 +342,7 @@ def load_all_tw_securities():
                             "low": low_p,
                             "volume": vol_lots,
                             "tradeDate": t_date,
+                            "dataSource": "臺灣證券交易所 OpenAPI",
                             "_ts": time.time(),
                         }
                         record_daily_snapshot(code, t_date, open_p, high_p, low_p, close_p, vol_lots)
@@ -360,6 +368,7 @@ def load_all_tw_securities():
                         "name": name,
                         "market": "上櫃",
                         "category": "ETF" if is_etf else "STOCK",
+                        "source": "證券櫃檯買賣中心 OpenAPI",
                     }
                     close_p = safe_float(item.get("Close"))
                     change_p = safe_float(item.get("Change"))
@@ -381,6 +390,7 @@ def load_all_tw_securities():
                             "low": low_p,
                             "volume": vol_lots,
                             "tradeDate": t_date,
+                            "dataSource": "證券櫃檯買賣中心 OpenAPI",
                             "_ts": time.time(),
                         }
                         record_daily_snapshot(code, t_date, open_p, high_p, low_p, close_p, vol_lots)
@@ -543,7 +553,6 @@ def get_official_daily_quotes(codes):
 
 
 def get_open_history_series(code):
-    """僅使用官方 OpenAPI 取得可用歷史序列（指數或伺服器累積之每日收盤快照）"""
     if code == "OTC":
         try:
             data = fetch_json("https://www.tpex.org.tw/openapi/v1/tpex_index", timeout=8)
@@ -677,7 +686,9 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             elif path == "/api/config":
                 self.send_json({
                     "appName": "台股智投 Pro",
-                    "complianceNote": "資料以官方公開資訊為主，僅供研究與工具整理參考，不構成投資建議或明牌推薦。",
+                    "complianceNote": f"{DATA_ATTRIBUTION['integrityNotice']} {DATA_ATTRIBUTION['disclaimer']}",
+                    "attribution": DATA_ATTRIBUTION,
+                    "taifexEnabled": ENABLE_TAIFEX_DATA,
                     "plans": [
                         {"code": "free", "label": PLAN_CONFIG["free"]["label"], "amount": 0, "days": 0},
                         {"code": "pro_monthly", "label": PLAN_CONFIG["pro_monthly"]["label"], "amount": PLAN_CONFIG["pro_monthly"]["amount"], "days": 30},
@@ -820,7 +831,6 @@ class TWStockHandler(SimpleHTTPRequestHandler):
             )
             conn.commit()
 
-        # 正式串接第三方金流時，可在此回傳金流導向網址或付款參數
         self.send_json({
             "status": "ok",
             "order": {
@@ -1016,6 +1026,9 @@ self.addEventListener('activate', (event) => {
 
         def fetch_txf():
             nonlocal txf_obj
+            if not ENABLE_TAIFEX_DATA:
+                txf_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0, "session": "未啟用（需商用授權）"}
+                return
             try:
                 data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=8)
                 tx_candidates = []
@@ -1057,7 +1070,7 @@ self.addEventListener('activate', (event) => {
             ex.submit(fetch_otc)
             ex.submit(fetch_txf)
 
-        if txf_obj["price"] == 0 and tse_obj["price"] > 0:
+        if txf_obj["price"] == 0 and tse_obj["price"] > 0 and ENABLE_TAIFEX_DATA:
             txf_obj = {**tse_obj, "session": "現貨參考"}
 
         res_payload = {
@@ -1067,6 +1080,7 @@ self.addEventListener('activate', (event) => {
             "tse": tse_obj,
             "otc": otc_obj,
             "txf": txf_obj,
+            "attribution": DATA_ATTRIBUTION,
         }
         with CACHE_LOCK:
             MARKET_CACHE["ts"] = now_ts
@@ -1158,7 +1172,7 @@ self.addEventListener('activate', (event) => {
         cache_key = ",".join(target_codes)
         now_ts = time.time()
         with CACHE_LOCK:
-            if TOP5_CACHE["data"] and TOP5_CACHE["key"] == cache_key and (now_ts - TOP5_CACHE["ts"] < TOP5_TTL):
+            if TOP5_CACHE["data"] and TOP5_CACHE["key"] == cache_key and (now_ts - TOP5_CACHE["ts"] < 900):
                 self.send_json({"status": "ok", "details": TOP5_CACHE["data"]})
                 return
 
