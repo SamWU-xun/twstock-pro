@@ -1230,5 +1230,4 @@ if __name__ == "__main__":
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("
-伺服器已關閉。")
+        print("伺服器已關閉。")
