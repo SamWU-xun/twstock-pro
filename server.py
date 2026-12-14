@@ -734,6 +734,11 @@ self.addEventListener('activate', (event) => {
                     open_p = safe_float(row.get("Open"), close_p)
                     high_p = safe_float(row.get("High"), close_p)
                     low_p = safe_float(row.get("Low"), close_p)
+                    raw_date = str(row.get("Date", "")).strip()
+                    # 相容 YYYYMMDD 或 YYYY/MM/DD 格式
+                    clean_date = raw_date.replace("/", "").replace("-", "")
+                    short_date = f"{clean_date[4:6]}/{clean_date[6:8]}" if len(clean_date) == 8 else ""
+                    session_text = "夜盤" if session == "盤後" else "日盤"
                     item_obj = {
                         "vol": vol,
                         "month": contract_month,
@@ -742,7 +747,7 @@ self.addEventListener('activate', (event) => {
                             "open": open_p,
                             "high": high_p,
                             "low": low_p,
-                            "session": "夜盤收盤" if session == "盤後" else "日盤收盤",
+                            "session": f"{short_date}{session_text}" if short_date else f"{session_text}收盤",
                         }
                     }
                     if session == "盤後":
