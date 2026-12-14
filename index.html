@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>台股智投 Pro | TWStock Open Data Terminal</title>
+  <title>台股智投 Pro | TWStock Open Data Tool</title>
   <link rel="manifest" href="/manifest.json" />
   <meta name="theme-color" content="#131722" />
   <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -132,14 +132,14 @@
       <div class="brand-badge">台</div>
       <div>
         <div class="brand-title">台股智投 Pro</div>
-        <div class="brand-sub">官方公開資料查詢・指標計算與會員工具版</div>
+        <div class="brand-sub">公開資料查詢・客觀指標計算工具（非投資建議）</div>
       </div>
     </div>
     <div class="header-actions">
       <button id="installBtn" class="ghost" style="display:none;">安裝到桌面/主畫面</button>
-      <span id="memberBadge" class="pill">訪客 / 一般版</span>
+      <span id="memberBadge" class="pill">訪客 / 免費工具版</span>
       <button id="openAuthBtn" class="primary">登入 / 註冊</button>
-      <button id="openBillingBtn" class="warn">升級會員方案</button>
+      <button id="openBillingBtn" class="warn">升級工具方案</button>
       <button id="logoutBtn" class="ghost" style="display:none;">登出</button>
     </div>
   </header>
@@ -151,30 +151,30 @@
 
     <section class="market-grid">
       <div class="card">
-        <div class="card-title">加權指數（TSE） <span id="tradeDateLabel"></span></div>
+        <div class="card-title">加權指數公開快照（TSE） <span id="tradeDateLabel"></span></div>
         <div id="tsePrice" class="price-big">--</div>
         <div id="tseDiff" class="brand-sub">--</div>
       </div>
       <div class="card">
-        <div class="card-title">櫃買指數（OTC）</div>
+        <div class="card-title">櫃買指數公開快照（OTC）</div>
         <div id="otcPrice" class="price-big">--</div>
         <div id="otcDiff" class="brand-sub">--</div>
       </div>
       <div class="card">
-        <div class="card-title">期貨參考（TX） <span id="txfSession"></span></div>
+        <div class="card-title">期貨項目狀態 <span id="txfSession"></span></div>
         <div id="txfPrice" class="price-big">--</div>
-        <div id="txfDiff" class="brand-sub">--</div>
+        <div id="txfDiff" class="brand-sub">保守模式下預設停用，避免未授權商用風險</div>
       </div>
       <div class="card">
-        <div class="card-title">目前帳號與會員狀態</div>
-        <div id="accountSummary" style="font-weight:700;">未登入（免費一般版）</div>
-        <div id="accountExpire" class="brand-sub">登入後可建立會員訂單與使用進階工具</div>
+        <div class="card-title">目前帳號與工具方案狀態</div>
+        <div id="accountSummary" style="font-weight:700;">未登入（免費工具版）</div>
+        <div id="accountExpire" class="brand-sub">登入後可建立工具方案訂單與使用進階指標彙整</div>
       </div>
     </section>
 
     <section class="two-col">
       <div class="card">
-        <div class="card-title">標的搜尋與盤後快照查詢（上市 / 上櫃）</div>
+        <div class="card-title">標的搜尋與公開資料查詢（上市 / 上櫃）</div>
         <div class="search-row">
           <input id="searchInput" type="text" placeholder="輸入股票代號或名稱，例如 2330、台積電、0050" />
           <button id="searchBtn" class="primary">搜尋</button>
@@ -183,7 +183,7 @@
       </div>
 
       <div class="card">
-        <div class="card-title">個股公開資料與指標試算</div>
+        <div class="card-title">個股公開資料與客觀指標計算</div>
         <div id="detailBox" class="kv-list">
           <div class="kv-row"><span class="kv-key">請先從左側搜尋並點選標的</span><span>--</span></div>
         </div>
@@ -193,21 +193,21 @@
     <section class="card">
       <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
         <div>
-          <div class="card-title" style="margin:0;">付費會員專屬：多標的指標掃描工具（後端嚴格驗證會員效期）</div>
-          <div class="brand-sub">輸入逗號分隔代號（例如：2330,2317,2454,0050），由後端檢查有效會員資格後回傳客觀指標摘要。</div>
+          <div class="card-title" style="margin:0;">進階工具會員專屬：多標的客觀指標彙整（後端驗證效期・不含買賣建議）</div>
+          <div class="brand-sub">輸入逗號分隔代號（例如：2330,2317,2454,0050），由後端檢查有效工具方案後回傳客觀數值。</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <input id="scanCodesInput" type="text" value="2330,2317,2454,0050" style="width:220px;" />
-          <button id="runScanBtn" class="warn">執行指標掃描</button>
+          <button id="runScanBtn" class="warn">執行指標彙整</button>
         </div>
       </div>
-      <div id="scanOutput" class="brand-sub">尚未執行掃描。</div>
+      <div id="scanOutput" class="brand-sub">尚未執行彙整。</div>
     </section>
   </main>
 
   <footer>
-    <div id="footerSourcesText"><strong>資料來源標示：</strong>臺灣證券交易所（TWSE）、證券櫃檯買賣中心（TPEx）、臺灣期貨交易所（TAIFEX）公開資料（維持原始公開數值，不任意增刪修改）。</div>
-    <div id="footerComplianceText"><strong>合規與免責聲明：</strong>本服務僅提供公開資料彙整與客觀指標計算工具，不構成任何證券、期貨買賣建議或投資顧問服務；涉及商業收費與各資料集授權界線前，請向各資料機構或法律顧問確認。</div>
+    <div id="footerSourcesText"><strong>資料來源標示：</strong>臺灣證券交易所（TWSE）、證券櫃檯買賣中心（TPEx）公開資料（維持原始公開數值，不任意增刪修改）。</div>
+    <div id="footerComplianceText"><strong>合規與免責聲明：</strong>本服務僅提供公開資料整理與客觀指標計算工具，不構成任何證券、期貨買賣建議、明牌或投資顧問服務；正式商業收費與各資料集授權範圍請依官方條款或法律顧問為準。</div>
   </footer>
 
   <div id="authModal" class="modal-backdrop">
@@ -235,17 +235,17 @@
   <div id="billingModal" class="modal-backdrop">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <strong>升級進階工具會員</strong>
+        <strong>升級進階工具方案</strong>
         <button id="closeBillingBtn" class="ghost">關閉</button>
       </div>
       <div class="field">
-        <label for="planSelect">選擇方案</label>
+        <label for="planSelect">選擇工具方案（僅收軟體工具使用費）</label>
         <select id="planSelect">
           <option value="pro_monthly">進階工具月訂版（30 天 / 299 元）</option>
           <option value="pro_yearly">進階工具年訂版（365 天 / 2,990 元）</option>
         </select>
       </div>
-      <button id="createOrderBtn" class="warn">建立付款訂單</button>
+      <button id="createOrderBtn" class="warn">建立工具方案訂單</button>
       <div id="billingMsg" class="msg"></div>
       <pre id="orderJsonBox" class="code-box" style="display:none;"></pre>
     </div>
@@ -283,25 +283,25 @@
       const logoutBtn = document.getElementById("logoutBtn");
 
       if (!currentUser) {
-        badge.textContent = "訪客 / 一般版";
+        badge.textContent = "訪客 / 免費工具版";
         badge.className = "pill";
-        summary.textContent = "未登入（免費一般版）";
-        expire.textContent = "登入後可建立會員訂單與使用進階工具";
+        summary.textContent = "未登入（免費工具版）";
+        expire.textContent = "登入後可建立工具方案訂單與使用進階指標彙整";
         logoutBtn.style.display = "none";
         return;
       }
 
       logoutBtn.style.display = "inline-block";
       if (currentUser.isMember) {
-        badge.textContent = `付費會員・${currentUser.planLabel || currentUser.plan}`;
+        badge.textContent = `有效方案・${currentUser.planLabel || currentUser.plan}`;
         badge.className = "pill pro";
-        summary.textContent = `${currentUser.email}（有效會員）`;
+        summary.textContent = `${currentUser.email}（進階工具有效）`;
         expire.textContent = `到期時間：${currentUser.expiresAt || "--"}`;
       } else {
-        badge.textContent = "一般用戶（免費版）";
+        badge.textContent = "一般用戶（免費工具版）";
         badge.className = "pill";
-        summary.textContent = `${currentUser.email}（免費一般版）`;
-        expire.textContent = "尚未開通或會員已到期，可點選「升級會員方案」建立訂單";
+        summary.textContent = `${currentUser.email}（免費工具版）`;
+        expire.textContent = "目前為免費工具版，可點選「升級工具方案」建立訂單";
       }
     }
 
@@ -346,8 +346,13 @@
         document.getElementById("otcPrice").textContent = otc.price ? Number(otc.price).toLocaleString() : "--";
         document.getElementById("otcDiff").innerHTML = fmtDiff(otc);
 
-        document.getElementById("txfPrice").textContent = txf.price ? Number(txf.price).toLocaleString() : "--";
-        document.getElementById("txfDiff").innerHTML = fmtDiff(txf);
+        if (data.taifexEnabled && txf.price) {
+          document.getElementById("txfPrice").textContent = Number(txf.price).toLocaleString();
+          document.getElementById("txfDiff").innerHTML = fmtDiff(txf);
+        } else {
+          document.getElementById("txfPrice").textContent = "已停用";
+          document.getElementById("txfDiff").textContent = txf.session || "保守模式下未啟用";
+        }
         document.getElementById("txfSession").textContent = txf.session ? `(${txf.session})` : "";
       } catch (err) {
         console.error(err);
@@ -396,10 +401,10 @@
       box.innerHTML = `
         <div class="kv-row"><span class="kv-key">標的代號 / 名稱</span><strong>${code} ${q.name || ""}</strong></div>
         <div class="kv-row"><span class="kv-key">資料來源</span><span>${q.dataSource || "官方公開資料"}</span></div>
-        <div class="kv-row"><span class="kv-key">最新盤後收盤</span><span>${priceStr}</span></div>
+        <div class="kv-row"><span class="kv-key">最新公開收盤快照</span><span>${priceStr}</span></div>
         <div class="kv-row"><span class="kv-key">產業別</span><span>${fund.industry || "--"}</span></div>
         <div class="kv-row"><span class="kv-key">每年現金股利合計</span><span>${fund.annualDiv ?? "--"}</span></div>
-        <div class="kv-row"><span class="kv-key">指標參考（K / D / RSI）</span><span>${tech.k ?? "--"} / ${tech.d ?? "--"} / ${tech.rsi ?? "--"}</span></div>
+        <div class="kv-row"><span class="kv-key">客觀數值（K / D / RSI）</span><span>${tech.k ?? "--"} / ${tech.d ?? "--"} / ${tech.rsi ?? "--"}</span></div>
         <div class="kv-row"><span class="kv-key">公司業務摘要</span><span>${fund.business || "--"}</span></div>
       `;
     }
@@ -408,12 +413,12 @@
       const codes = document.getElementById("scanCodesInput").value.trim();
       const out = document.getElementById("scanOutput");
       out.className = "brand-sub";
-      out.textContent = "正在向後端請求會員指標掃描...";
+      out.textContent = "正在向後端請求客觀指標彙整...";
       const res = await fetch(`/api/top5_scan?codes=${encodeURIComponent(codes)}`);
       const data = await res.json();
       if (!res.ok) {
         out.className = "msg err";
-        out.textContent = data.message || "無法執行進階掃描（需有效付費會員資格）。";
+        out.textContent = data.message || "無法執行進階彙整（需有效工具方案資格）。";
         return;
       }
       const details = data.details || {};
@@ -424,7 +429,7 @@
       }
       out.innerHTML = keys.map((c) => {
         const info = details[c];
-        return `<div class="kv-row"><span class="kv-key"><strong>${c}</strong></span><span>K:${info.k} / D:${info.d} / RSI:${info.rsi}｜近區間高低:${info.min30 ?? "--"} ~ ${info.max30 ?? "--"}｜股利:${info.annualDiv ?? "--"}</span></div>`;
+        return `<div class="kv-row"><span class="kv-key"><strong>${c}</strong></span><span>K:${info.k} / D:${info.d} / RSI:${info.rsi}｜區間高低:${info.min30 ?? "--"} ~ ${info.max30 ?? "--"}｜股利:${info.annualDiv ?? "--"}</span></div>`;
       }).join("");
     }
 
@@ -493,7 +498,7 @@
         msg.textContent = data.message || "建立訂單失敗";
         return;
       }
-      msg.textContent = "訂單已建立（待金流付款完成並由 Webhook 回寫會員效期）：";
+      msg.textContent = "工具方案訂單已建立（待金流付款完成並由 Webhook 回寫效期）：";
       box.style.display = "block";
       box.textContent = JSON.stringify(data.order, null, 2);
     };

@@ -20,23 +20,23 @@ SESSION_SECRET = os.environ.get("SESSION_SECRET", "change-this-session-secret-in
 WEBHOOK_SECRET = os.environ.get("PAYMENT_WEBHOOK_SECRET", "change-this-webhook-secret-in-render")
 COOKIE_NAME = "twstock_session"
 
+# 保守合規預設：預設停用期交所（TAIFEX）資料抓取，除非明確於環境變數設定 ENABLE_TAIFEX_DATA="1"
+ENABLE_TAIFEX_DATA = os.environ.get("ENABLE_TAIFEX_DATA", "0") == "1"
+
+# 保守收費定位：僅收「軟體介面、自選/持股試算與客觀指標整理工具」使用費，不提供個股買賣建議或明牌
 PLAN_CONFIG = {
-    "free": {"label": "免費一般版", "days": 0, "amount": 0},
+    "free": {"label": "免費工具版", "days": 0, "amount": 0},
     "pro_monthly": {"label": "進階工具月訂版", "days": 30, "amount": 299},
     "pro_yearly": {"label": "進階工具年訂版", "days": 365, "amount": 2990},
 }
-
-# 若尚未確認期交所交易資訊商用授權，建議於正式商用環境將 ENABLE_TAIFEX_DATA 設為 "0"
-ENABLE_TAIFEX_DATA = os.environ.get("ENABLE_TAIFEX_DATA", "1") == "1"
 
 DATA_ATTRIBUTION = {
     "sources": [
         "臺灣證券交易所（TWSE）公開資料／OpenAPI",
         "證券櫃檯買賣中心（TPEx）公開資料／OpenAPI",
-        "臺灣期貨交易所（TAIFEX）公開資料／OpenAPI（商用前需另行確認授權）",
     ],
     "integrityNotice": "資料維持原始公開數值不任意增刪修改，僅供研究與軟體工具整理參考。",
-    "disclaimer": "本服務僅提供公開資料彙整與客觀指標計算工具，不構成任何證券、期貨買賣建議或投資顧問服務；涉及商業收費與各資料集授權界線前，請向各資料機構或法律顧問確認。",
+    "disclaimer": "本服務僅提供公開資料整理與客觀指標計算工具，不構成任何證券、期貨買賣建議、明牌或投資顧問服務；正式商業收費與各資料集授權範圍請依官方條款或法律顧問為準。",
 }
 
 # 預設啟用標準 SSL 憑證驗證；若本機測試環境遇到憑證問題，可於環境變數設定 ALLOW_INSECURE_SSL=1
@@ -50,9 +50,9 @@ CACHE_LOCK = threading.RLock()
 LOAD_LOCK = threading.Lock()
 IS_LOADING_SECURITIES = False
 
-ALL_SECURITIES = {}      # code -> { code, name, market, category }
+ALL_SECURITIES = {}      # code -> { code, name, market, category, source }
 FUNDAMENTAL_CACHE = {}   # code -> { industry, chairman, business, annualDiv, companyDesc }
-DAILY_QUOTE_CACHE = {}   # code -> { price, prevClose, open, high, low, volume, tradeDate, market }
+DAILY_QUOTE_CACHE = {}   # code -> { price, prevClose, open, high, low, volume, tradeDate, market, dataSource }
 MARKET_CACHE = {"ts": 0, "data": None}
 HISTORY_SNAPSHOTS = {}   # code -> list of { date, open, high, low, close, volume }
 TOP5_CACHE = {"ts": 0, "key": "", "data": None}
@@ -184,7 +184,7 @@ def fetch_json(url, timeout=10):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "TWStockPro-OpenDataClient/1.2",
+            "User-Agent": "TWStockPro-ConservativeOpenClient/1.3",
             "Accept": "application/json, text/plain, */*",
         },
     )
@@ -226,6 +226,7 @@ def calc_diff_pct(price, prev_close):
 
 
 def calc_technical_indicators(bars):
+    """純客觀數學公式計算 K / D / RSI 數值（僅供工具參考，非買賣建議）"""
     if not bars or len(bars) < 5:
         return {"k": 50.0, "d": 50.0, "rsi": 50.0}
 
@@ -294,6 +295,7 @@ def record_daily_snapshot(code, trade_date_label, open_p, high_p, low_p, close_p
 
 
 def load_all_tw_securities():
+    """以 TWSE / TPEx 官方 OpenAPI 同步上市櫃公開盤後與公司基本資料"""
     global IS_LOADING_SECURITIES
     with LOAD_LOCK:
         if IS_LOADING_SECURITIES:
@@ -301,7 +303,7 @@ def load_all_tw_securities():
         IS_LOADING_SECURITIES = True
 
     try:
-        print("[同步] 正在以官方 OpenAPI 同步上市櫃公開資料...")
+        print("[同步] 正在以 TWSE / TPEx 官方 OpenAPI 同步公開資料...")
         default_date_label = datetime.now().strftime("%m/%d")
 
         def load_tse_daily_and_list():
@@ -494,7 +496,7 @@ def load_all_tw_securities():
             ex.submit(load_tse_dividends)
             ex.submit(load_otc_dividends)
 
-        print(f"[完成] 已載入全台 {len(ALL_SECURITIES)} 檔標的與 {len(FUNDAMENTAL_CACHE)} 檔基本面/股利 OpenAPI 資料")
+        print(f"[完成] 已載入 {len(ALL_SECURITIES)} 檔標的與 {len(FUNDAMENTAL_CACHE)} 檔基本面/股利 OpenAPI 資料")
     finally:
         with LOAD_LOCK:
             IS_LOADING_SECURITIES = False
@@ -571,7 +573,7 @@ def get_open_history_series(code):
             print(f"[警告] 上櫃指數 OpenAPI 歷史序列讀取失敗: {e}")
             return []
 
-    if code in ("TSE", "TXF"):
+    if code == "TSE":
         try:
             data = fetch_json("https://openapi.twse.com.tw/v1/exchangeReport/FMTQIK", timeout=8)
             bars = []
@@ -584,6 +586,9 @@ def get_open_history_series(code):
         except Exception as e:
             print(f"[警告] 大盤歷史序列 OpenAPI 讀取失敗: {e}")
             return []
+
+    if code == "TXF" and not ENABLE_TAIFEX_DATA:
+        return []
 
     with CACHE_LOCK:
         snap = list(HISTORY_SNAPSHOTS.get(code, []))
@@ -684,10 +689,16 @@ class TWStockHandler(SimpleHTTPRequestHandler):
                     "securitiesLoaded": len(ALL_SECURITIES),
                 })
             elif path == "/api/config":
+                active_sources = list(DATA_ATTRIBUTION["sources"])
+                if ENABLE_TAIFEX_DATA:
+                    active_sources.append("臺灣期貨交易所（TAIFEX）公開資料／OpenAPI")
                 self.send_json({
                     "appName": "台股智投 Pro",
                     "complianceNote": f"{DATA_ATTRIBUTION['integrityNotice']} {DATA_ATTRIBUTION['disclaimer']}",
-                    "attribution": DATA_ATTRIBUTION,
+                    "attribution": {
+                        **DATA_ATTRIBUTION,
+                        "sources": active_sources,
+                    },
                     "taifexEnabled": ENABLE_TAIFEX_DATA,
                     "plans": [
                         {"code": "free", "label": PLAN_CONFIG["free"]["label"], "amount": 0, "days": 0},
@@ -937,7 +948,7 @@ self.addEventListener('activate', (event) => {
         manifest = {
             "name": "台股智投 Pro | TWStock Open Data Terminal",
             "short_name": "台股智投Pro",
-            "description": "官方公開資料台股盤後查詢、指標計算與持股試算工具",
+            "description": "官方公開資料查詢、客觀指標計算與工具試算（非投資建議）",
             "start_url": "/",
             "display": "standalone",
             "background_color": "#0b0e14",
@@ -986,7 +997,7 @@ self.addEventListener('activate', (event) => {
 
         tse_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0}
         otc_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0}
-        txf_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0, "session": "期交所公開資料"}
+        txf_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0, "session": "保守模式未啟用"}
         trade_date = datetime.now().strftime("%m/%d")
         raw_date = ""
 
@@ -1027,7 +1038,7 @@ self.addEventListener('activate', (event) => {
         def fetch_txf():
             nonlocal txf_obj
             if not ENABLE_TAIFEX_DATA:
-                txf_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0, "session": "未啟用（需商用授權）"}
+                txf_obj = {"price": 0, "prevClose": 0, "diff": 0, "pct": 0, "session": "保守模式未啟用（需授權）"}
                 return
             try:
                 data = fetch_json("https://openapi.taifex.com.tw/v1/DailyMarketReportFut", timeout=8)
@@ -1070,8 +1081,9 @@ self.addEventListener('activate', (event) => {
             ex.submit(fetch_otc)
             ex.submit(fetch_txf)
 
-        if txf_obj["price"] == 0 and tse_obj["price"] > 0 and ENABLE_TAIFEX_DATA:
-            txf_obj = {**tse_obj, "session": "現貨參考"}
+        active_sources = list(DATA_ATTRIBUTION["sources"])
+        if ENABLE_TAIFEX_DATA:
+            active_sources.append("臺灣期貨交易所（TAIFEX）公開資料／OpenAPI")
 
         res_payload = {
             "status": "ok",
@@ -1080,7 +1092,11 @@ self.addEventListener('activate', (event) => {
             "tse": tse_obj,
             "otc": otc_obj,
             "txf": txf_obj,
-            "attribution": DATA_ATTRIBUTION,
+            "taifexEnabled": ENABLE_TAIFEX_DATA,
+            "attribution": {
+                **DATA_ATTRIBUTION,
+                "sources": active_sources,
+            },
         }
         with CACHE_LOCK:
             MARKET_CACHE["ts"] = now_ts
@@ -1121,7 +1137,7 @@ self.addEventListener('activate', (event) => {
     def handle_quotes(self, codes):
         user = self.get_current_user()
         is_pro = bool(user and user.get("isMember"))
-        max_batch = 40 if is_pro else 12
+        max_batch = 30 if is_pro else 10
         quotes = get_official_daily_quotes(codes[:max_batch])
         self.send_json({"status": "ok", "quotes": quotes, "batchLimit": max_batch})
 
@@ -1159,12 +1175,13 @@ self.addEventListener('activate', (event) => {
         })
 
     def handle_top5_scan(self, codes):
+        """付費會員專屬：純客觀指標數值彙整工具（後端嚴格驗證會員效期，無買賣建議）"""
         user = self.get_current_user()
         if not user or not user.get("isMember"):
             self.send_json({
                 "status": "forbidden",
                 "code": "PRO_REQUIRED",
-                "message": "進階指標掃描工具為付費會員專屬功能，請先登入並升級方案。",
+                "message": "進階指標彙整工具為付費會員專屬功能，請先登入並升級方案。",
             }, 403)
             return
 
@@ -1207,7 +1224,8 @@ if __name__ == "__main__":
     threading.Thread(target=background_cache_refresher, daemon=True).start()
     server = ThreadingHTTPServer((HOST, PORT), TWStockHandler)
     print("=======================================================")
-    print(f"  台股智投 Pro 合規公開版伺服器已啟動 (0.0.0.0:{PORT})")
+    print(f"  台股智投 Pro 最低風險保守版伺服器已啟動 (0.0.0.0:{PORT})")
+    print(f"  TAIFEX 期貨端點預設啟用狀態: {ENABLE_TAIFEX_DATA}")
     print("=======================================================")
     try:
         server.serve_forever()
