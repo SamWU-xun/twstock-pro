@@ -2392,6 +2392,41 @@
             event.preventDefault();
         }, { passive: false });
 
+        let lastAutoSyncTime = Date.now();
+
+        async function autoSyncIfNeeded(force = false) {
+            const now = Date.now();
+            // 距離上次更新超過 10 分鐘才觸發，避免頻繁請求
+            if (!force && (now - lastAutoSyncTime < 10 * 60 * 1000)) return;
+            lastAutoSyncTime = now;
+            try {
+                await updateMarketIndices();
+                await renderRadarList();
+                if (typeof currentStockCode !== 'undefined' && currentStockCode) {
+                    await selectStock(currentStockCode, false);
+                }
+                await renderWatchlist();
+                await renderPortfolio();
+                await checkPriceAlertsTrigger();
+            } catch (e) {
+                console.warn('背景自動同步略過:', e);
+            }
+        }
+
+        // 1. 切回網頁或打開手機螢幕時，自動檢查並背景同步最新資料
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                autoSyncIfNeeded(false);
+            }
+        });
+
+        // 2. 若網頁持續開啟，每 15 分鐘自動背景同步一次
+        setInterval(() => {
+            if (document.visibilityState === 'visible') {
+                autoSyncIfNeeded(true);
+            }
+        }, 15 * 60 * 1000);
+
         window.addEventListener('DOMContentLoaded', async () => {
             lucide.createIcons();
             document.getElementById('brokerDiscountInput').value = brokerDiscount;
